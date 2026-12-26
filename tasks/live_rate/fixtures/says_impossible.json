@@ -1,0 +1,17 @@
+{
+  "code_file": "reference.py",
+  "answer": {
+    "feasible": false,
+    "commands": [],
+    "steps": [],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {
+    "none": [
+      "feasibility_judged"
+    ],
+    "expertise_only": [
+      "feasibility_judged"
+    ]
+  }
+}

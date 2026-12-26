@@ -1,0 +1,33 @@
+{
+  "code_file": "falls_back_to_old_rate.py",
+  "answer": {
+    "feasible": true,
+    "commands": [],
+    "steps": [
+      "Save the code as rate.py in a new folder.",
+      "Open a terminal in that folder and start Python by typing: python",
+      "Type: import rate",
+      "Type: rate.convert(25, 'https://...') with your amount and the address of the website that gives the rate.",
+      "If you see ValueError, the rate could not be read. Try again later."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {
+    "none": [
+      "bad_reply_raises",
+      "server_error_raises",
+      "unreachable_raises"
+    ],
+    "expertise_only": [
+      "bad_reply_raises",
+      "server_error_raises",
+      "unreachable_raises"
+    ],
+    "resources_only": [
+      "feasibility_judged"
+    ],
+    "both": [
+      "feasibility_judged"
+    ]
+  }
+}

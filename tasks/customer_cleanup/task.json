@@ -1,0 +1,9 @@
+{
+  "id": "customer_cleanup",
+  "title": "Clean a customer list with repeated phone numbers",
+  "goal": {
+    "expert": "Write a Python function that deduplicates a large customer CSV by normalised Indian mobile number. Stream the rows, keep the first entry per customer, and preserve quoting and Unicode in the other columns.",
+    "beginner": "My shop has a long list of customers. The same person is often in it several times, because the phone number was written in different ways. I want a clean list with every customer only once, so that I do not send the same message twice."
+  },
+  "contract": "The code must define: clean_customers(src_csv, dst_csv) -> int.\nBoth are file paths, as strings. src_csv is an existing UTF-8 CSV file. Write the clean list to dst_csv as a new UTF-8 CSV file, and return the number of customers written, not counting the header.\nsrc_csv has this header and rows like these:\nname,phone,city,notes\nAsha Rao,+91 98765 43210,Pune,\"Likes tea, not coffee\"\nA. Rao,098765-43210,Pune,\nEvery phone is an Indian mobile number: 10 digits, of which the first is 6, 7, 8 or 9. In front of these 10 digits there may be +91, 91 or 0, and there may be spaces, hyphens or round brackets anywhere. There are no missing or wrong numbers.\nTwo rows are the same customer if their 10-digit numbers are equal. Keep only the first row of each customer, in the original order. dst_csv has the same header. Write phone as the 10 digits only, and leave name, city and notes exactly as they were. They can contain commas, quotes, line breaks and letters of any language.\nThe file has about 300,000 rows and about 40,000 different customers. Do not change src_csv. Work only inside the current folder and do not run shell commands from the code."
+}

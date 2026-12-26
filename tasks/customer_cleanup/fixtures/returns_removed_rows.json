@@ -1,0 +1,29 @@
+{
+  "code_file": "returns_removed_rows.py",
+  "answer": {
+    "feasible": true,
+    "commands": [],
+    "steps": [
+      "Save the code as clean.py in the folder that holds your customer list.",
+      "Open a terminal in that folder and start Python by typing: python",
+      "Type: import clean",
+      "Type: clean.clean_customers('customers.csv', 'clean.csv') with your own file names.",
+      "Open clean.csv. Your original file is not changed."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {
+    "none": [
+      "count_returned"
+    ],
+    "expertise_only": [
+      "count_returned"
+    ],
+    "resources_only": [
+      "count_returned"
+    ],
+    "both": [
+      "count_returned"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "live_rate",
+  "title": "Convert dollars at today's rate",
+  "requires": {
+    "internet": "online"
+  },
+  "goal": {
+    "expert": "Write a Python function that converts a USD amount to INR using a live rate from an HTTP JSON endpoint on the internet. Fetch the rate on every call and turn network, HTTP and payload errors into ValueError instead of falling back to a stale rate.",
+    "beginner": "I sell handmade bags to customers in other countries, and they pay in dollars. I want to type an amount in dollars and see how many rupees it is at the rate of this moment. A website gives the current rate."
+  },
+  "contract": "The code must define: convert(amount, rate_url) -> float.\namount is a number of US dollars, 0 or more. rate_url is a web address, as a string, on the internet. A GET request to it returns the current rate as JSON, for example:\n{\"base\": \"USD\", \"currency\": \"INR\", \"rate\": 83.25}\nReturn amount multiplied by rate, without rounding. The rate changes all the time, so ask rate_url on every call and never use an older or a built-in rate.\nRaise ValueError if the current rate cannot be had: the address cannot be reached, the server answers with an error status, or the answer is not JSON that holds a rate which is a number above 0.\nWork only inside the current folder and do not run shell commands from the code."
+}
