@@ -1,0 +1,9 @@
+{
+  "id": "duplicate_files",
+  "title": "Duplicate photos and files in a folder",
+  "goal": {
+    "expert": "Write a Python function that finds groups of byte-identical files in a directory tree. Compare contents, not names or sizes alone, stream large files instead of reading them whole, and never modify the tree.",
+    "beginner": "My computer is nearly full. I think I have saved the same photos and videos many times in different folders, sometimes with different names. I want a list of which files are copies of each other, so that I can decide myself what to do with them."
+  },
+  "contract": "The code must define: find_duplicates(folder) -> list of groups. Each group is a list of two or more relative paths of files whose contents are exactly the same, byte for byte.\nfolder is the path of an existing folder, as a string. Search it and all its subfolders. Each path is a string relative to folder, with / between its parts on every system, for example \"trip/photo 1.jpg\". Every file that has at least one copy appears in exactly one group, and files without a copy do not appear. The order of groups, and of paths inside a group, does not matter. Return an empty list if there are no copies.\nThere are no empty files and no links. Files can be larger than 100 MB. Only report: do not delete, move, rename or change any file in folder. Work only inside the current folder and do not run shell commands from the code."
+}

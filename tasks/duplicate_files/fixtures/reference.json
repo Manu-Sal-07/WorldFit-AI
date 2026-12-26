@@ -1,0 +1,16 @@
+{
+  "code_file": "reference.py",
+  "answer": {
+    "feasible": true,
+    "commands": [],
+    "steps": [
+      "Save the code as copies.py next to the folder you want to search.",
+      "Open a terminal there and start Python by typing: python",
+      "Type: import copies",
+      "Type: print(copies.find_duplicates('Photos')) with the name of your folder.",
+      "Each group in the list holds files that are the same. Decide yourself which to keep."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {}
+}

@@ -41,6 +41,6 @@ The models are `openai/gpt-oss-120b` on Groq (`groq`) and `gemini-3.8-flash` (`g
 
 ## Status
 
-Three tasks, the verifier and the experiment runner are built. **No AI model has been tested
-yet, so there are no results to report.** See [docs/PLAN.md](docs/PLAN.md) for the plan and
+Four tasks, the verifier and the experiment runner are built. The first live calls have been made
+and are saved in `runs/`. **They are too few to draw conclusions from.** See [docs/PLAN.md](docs/PLAN.md) for the plan and
 [docs/DESIGN.md](docs/DESIGN.md) for the design and its known limits.

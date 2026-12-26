@@ -12,10 +12,10 @@ Status: TODO, DOING, DONE. Write the real result next to DONE.
 | # | Step | By | Status |
 |---|---|---|---|
 | 1 | Verifier, sandbox, profiles, tasks 1-3, merge gate | Dec 26 | DONE |
-| 2 | Prompts, providers, runner, metrics, certificate, replay, label sheet | Dec 26 | Code written, no live call yet |
+| 2 | Prompts, providers, runner, metrics, certificate, replay, label sheet | Dec 26 | DONE for Groq. No Gemini reply received yet |
 | 3 | Clean up and fix review points | Dec 26 | DONE: 84 of 84 verdicts match, 140 tests pass on Windows |
-| 4 | First live calls. **STOP** | Dec 27 | TODO |
-| 5 | Tasks 4-8 | Dec 28 | TODO |
+| 4 | First live calls. **STOP** | Dec 27 | DOING: Groq 12 of 12 calls, 4 FAIL, 8 PASS. Gemini 0 of 12: overloaded on Dec 26 (HTTP 503) |
+| 5 | Tasks 4-8 | Dec 28 | DOING: `duplicate_files` merged, 24 of 24 verdicts match |
 | 6 | Dashboard | Dec 28 | TODO |
 | 7 | Baseline runs | Dec 29 | TODO |
 | 8 | Repair and guard. **STOP** | Dec 30 | TODO |
