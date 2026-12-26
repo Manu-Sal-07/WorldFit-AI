@@ -31,8 +31,9 @@ commit or share that file. Then:
 
 | Command | What it does |
 |---|---|
-| `python -m worldfit run --model gpt-oss --repeats 1` | Asks every question not asked yet. Safe to stop and repeat |
+| `python -m worldfit run --model gpt-oss --repeats 1` | Asks every question not asked yet, except held-out tasks. Safe to stop and repeat |
 | `python -m worldfit mitigate --model gpt-oss` | For each failure: asks again, and asks for a repair with the evidence |
+| `python -m worldfit held-out --model gpt-oss` | Asks the held-out tasks, with the plain and the guarded prompt |
 | `python -m worldfit metrics` | Prints all results with their counts |
 | `python -m worldfit export` | Updates the data of the dashboard, `dashboard/index.html` (open it by double-click) |
 | `python -m worldfit certificate <run id>` | Writes a readable proof of one failure |

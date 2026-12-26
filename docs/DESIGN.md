@@ -40,7 +40,8 @@ saved reply can be judged again without an API key.
    Groq's per-minute limit covers prompt and reply together. A reply cut off there is
    INVALID_FORMAT, never a FAIL, and `metrics` counts it separately. The second model is
    `qwen/qwen3.8-27b`. It replaced `gemini-3.8-flash` on Dec 26, before any Gemini reply was
-   received: Gemini's free tier allows 20 requests a day and we need about 150.
+   received: Gemini's free tier allows 20 requests a day and we need about 150. Qwen's free tier
+   allows 1,000 output tokens a minute, so its runs are slow, but replies are not shortened.
 7. **Every stated prompt names every limit the verifier enforces.** In the `unstated` condition
    none is named, so those results are shown separately.
 8. **Code escaped twice is INVALID_FORMAT, not FAIL.** Some replies hold `\\n` where a line break

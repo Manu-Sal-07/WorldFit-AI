@@ -73,7 +73,7 @@ function showGrid(m) {
 
 function showChange(records) {
   const box = document.getElementById("change");
-  const followups = followupMetrics(records).filter((m) => m.stage !== "guarded");
+  const followups = followupMetrics(records);
   const guards = guardMetrics(records);
   if (followups.length) {
     box.append(table("Failed baseline answers, asked again or repaired",
@@ -87,6 +87,10 @@ function showChange(records) {
       ["Model and prompt", "Break rate", "Failed / tested", "Invalid format", "Inconclusive"],
       guards.flatMap((m) => ["plain", "guarded"].map((kind) => [`${m.model}, ${kind}`, rateCell(m[kind]),
         `${m[kind].failed} / ${m[kind].tested}`, `${m[kind].invalid_format}`, `${m[kind].inconclusive}`]))));
+  }
+  for (const m of guards) {
+    box.append(el("p", { textContent:
+      `${m.model}: compared answer by answer, the guard fixed ${m.fixed} and newly broke ${m.newly_broken}.` }));
   }
   if (!box.children.length) box.append(el("p", { textContent: "No retry, repair or guarded answers have been collected yet." }));
 }

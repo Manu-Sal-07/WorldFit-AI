@@ -9,12 +9,12 @@ import pytest
 from worldfit import __main__ as cli
 from worldfit import providers
 from worldfit.evidence import certificate, fenced, read_labels, rejudge, replay, write_label_sheet
-from worldfit.metrics import baseline_metrics, followup_metrics, invalid_metrics, label_metrics, summary
+from worldfit.metrics import baseline_metrics, followup_metrics, guard_metrics, invalid_metrics, label_metrics, summary
 from worldfit.profiles import load_profiles
 from worldfit.prompts import build_prompt
 from worldfit.providers import StopRun, ask, load_key
 from worldfit.runner import (append_jsonl, baseline_jobs, export_dashboard, file_name, followup_jobs,
-                             load_records, read_jsonl, run_jobs)
+                             held_out_jobs, load_records, read_jsonl, run_jobs)
 from worldfit.tasks import load_fixtures, load_tasks
 
 TASKS, PROFILES = load_tasks(), load_profiles()
@@ -252,6 +252,17 @@ def test_followups_count_fixes_and_regressions():
         "asked": 4, "tested": 3, "not_tested": 1, "fixed": 1, "regressed": 1}
 
 
+def test_guard_is_compared_answer_by_answer():
+    records = as_dict(rec("a", outcome="FAIL"), rec("b"), rec("c"), rec("d", outcome="INVALID_FORMAT"),
+                      *(rec(i + "2", outcome=o, stage="guarded", parent=i)
+                        for i, o in (("a", "PASS"), ("b", "FAIL"), ("c", "PASS"), ("d", "PASS"))))
+    m = guard_metrics(records)["m"]
+    assert (m["fixed"], m["newly_broken"]) == (1, 1)
+    assert (m["plain"]["tested"], m["guarded"]["tested"], m["plain"]["invalid_format"]) == (3, 4, 1)
+    assert "fixed 1 and newly broke 1" in summary(records, PROFILES, {})
+    assert followup_metrics(records) == {}
+
+
 def test_catch_rate_and_precision():
     records = as_dict(rec("1", outcome="FAIL"), rec("2", outcome="FAIL"), rec("3"), rec("4"))
     labels = {"1": "broken", "2": "works", "3": "broken", "4": "works", "gone": "broken"}
@@ -312,6 +323,22 @@ def test_rejudge_adds_a_record_only_where_the_verdict_changed(tmp_path):
     assert load_records(tmp_path)[wrong["run_id"]]["outcome"] == "FAIL"
     assert len((tmp_path / "test_model.jsonl").read_text(encoding="utf-8").splitlines()) == 4
     assert rejudge(load_records(tmp_path), TASKS, PROFILES, tmp_path) == []
+
+
+def test_held_out_jobs_differ_only_in_the_guard(monkeypatch):
+    monkeypatch.setattr("worldfit.prompts.GUARD", "CHECK THIS")
+    planned = held_out_jobs("test/model", TASKS, PROFILES)
+    assert len(planned) == 3 * 4 * 3 * 2 and {j["task"] for j in planned} == set(cli.HELD_OUT)
+    for plain, guarded in zip(planned[::2], planned[1::2]):
+        assert (plain["stage"], guarded["stage"], guarded["parent_run_id"]) == ("baseline", "guarded", plain["run_id"])
+        assert guarded["prompt"] == plain["prompt"] + "\n\nCHECK THIS"
+
+
+def test_held_out_tasks_wait_for_the_guard(monkeypatch):
+    monkeypatch.setattr(cli, "GUARD", "")
+    monkeypatch.setattr("sys.argv", ["worldfit", "held-out", "--model", "qwen"])
+    with pytest.raises(SystemExit, match="guard"):
+        cli.main()
 
 
 def test_held_out_tasks_are_never_asked(monkeypatch):

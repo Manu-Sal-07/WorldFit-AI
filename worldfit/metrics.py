@@ -41,7 +41,7 @@ def followup_metrics(records):
     result = {}
     for r in records.values():
         parent = records.get(r["parent_run_id"])
-        if r["stage"] == "baseline" or parent is None:
+        if r["stage"] not in ("retry", "mitigated") or parent is None:
             continue
         row = result.setdefault((r["model"], r["stage"]), Counter())
         row["asked"] += 1
@@ -52,6 +52,18 @@ def followup_metrics(records):
         row["fixed"] += r["outcome"] == "PASS"
         passed_before = {c["id"] for c in parent["report"]["checks"] if c["status"] == "PASS"}
         row["regressed"] += bool(passed_before & set(r["report"]["failed"]))
+    return result
+
+
+def guard_metrics(records):
+    """Per model: the same held-out questions with the plain and the guarded prompt."""
+    result = {}
+    for model in sorted({r["model"] for r in records.values() if r["stage"] == "guarded"}):
+        pairs = [(records[r["parent_run_id"]], r) for r in records.values()
+                 if r["model"] == model and r["stage"] == "guarded" and r["parent_run_id"] in records]
+        both = Counter((plain["outcome"], guarded["outcome"]) for plain, guarded in pairs)
+        result[model] = {"plain": counts([plain for plain, _ in pairs]), "guarded": counts([g for _, g in pairs]),
+                         "fixed": both["FAIL", "PASS"], "newly_broken": both["PASS", "FAIL"]}
     return result
 
 
@@ -109,6 +121,11 @@ def summary(records, profiles, labels, raw=None):
     for (model, stage), row in sorted(followup_metrics(records).items()):
         lines.append(f"\n{model}, {stage}: fixed {share(row['fixed'], row['tested'])}, broke something new "
                      f"{share(row['regressed'], row['tested'])}, not tested {row['not_tested']} of {row['asked']}")
+    for model, m in guard_metrics(records).items():
+        lines.append(f"\n{model}, held-out tasks: break rate plain {share(m['plain']['failed'], m['plain']['tested'])}, "
+                     f"guarded {share(m['guarded']['failed'], m['guarded']['tested'])}; "
+                     f"the guard fixed {m['fixed']} and newly broke {m['newly_broken']}; invalid format "
+                     f"{m['plain']['invalid_format']} plain, {m['guarded']['invalid_format']} guarded")
     for (model, condition, stage), row in sorted(invalid_metrics(records, raw or {}).items()):
         lines.append(f"\n{model}, {stage}, situation {condition}: invalid replies cut off by our token limit "
                      f"{share(row['cut_off'], row['invalid'])}, rejected by the API with unclear cause {row['unclear']}, "

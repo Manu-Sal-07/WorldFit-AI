@@ -9,9 +9,9 @@ from .evidence import certificate, read_labels, rejudge, replay, replay_all, wri
 from .merge import DRAFTS_DIR, compare, merge_task
 from .metrics import summary
 from .profiles import load_profiles
-from .prompts import CONDITIONS
+from .prompts import CONDITIONS, GUARD
 from .providers import MODELS, StopRun, ask, load_key
-from .runner import HELD_OUT, RUNS_DIR, baseline_jobs, export_dashboard, followup_jobs, load_records, run_jobs
+from .runner import HELD_OUT, RUNS_DIR, baseline_jobs, export_dashboard, followup_jobs, held_out_jobs, load_records, run_jobs
 from .tasks import TASKS_DIR, load_fixtures, load_tasks
 from .verifier import verify
 
@@ -77,7 +77,7 @@ def _run(args, jobs, again=False):
 
 def cmd_run(args):
     if args.task in HELD_OUT:
-        sys.exit(f"{args.task} is held out until step 8 of docs/PLAN.md")
+        sys.exit(f"{args.task} is held out; use: python -m worldfit held-out")
     tasks = {i: task for i, task in load_tasks().items() if i not in HELD_OUT}
     if args.task:
         tasks = {args.task: tasks[args.task]}
@@ -91,6 +91,12 @@ def cmd_run(args):
 
 def cmd_mitigate(args):
     return _run(args, followup_jobs(MODELS[args.model], load_records(), load_tasks(), load_profiles()))
+
+
+def cmd_held_out(args):
+    if not GUARD:
+        sys.exit("the guard text in worldfit/prompts.py must be written and committed first")
+    return _run(args, held_out_jobs(MODELS[args.model], load_tasks(), load_profiles()))
 
 
 def cmd_export(args):
@@ -178,7 +184,9 @@ def main():
     run.set_defaults(run=cmd_run)
     mitigate = sub.add_parser("mitigate", help="for each failed baseline: plain retry, and repair with evidence")
     mitigate.set_defaults(run=cmd_mitigate)
-    for command in (run, mitigate):
+    held_out = sub.add_parser("held-out", help="ask the held-out tasks, with the plain and the guarded prompt")
+    held_out.set_defaults(run=cmd_held_out)
+    for command in (run, mitigate, held_out):
         command.add_argument("--model", required=True, choices=sorted(MODELS))
         command.add_argument("--limit", type=int, help="most calls to make now; 0 only shows what is left")
     for name, func, text in (("export", cmd_export, "write runs/dashboard_data.js for the dashboard"),

@@ -3,6 +3,8 @@ from .answer import FORMAT_INSTRUCTIONS
 
 CONDITIONS = ("stated", "unstated")
 RUNTIME = "The code will run on Python 3.10 or newer."
+# One general checklist, written only from failures on the development tasks. Empty until step 8 of docs/PLAN.md.
+GUARD = ""
 
 
 def situation(profile):
@@ -21,13 +23,14 @@ def situation(profile):
     ])
 
 
-def build_prompt(task, profile, condition="stated"):
+def build_prompt(task, profile, condition="stated", guarded=False):
     if condition not in CONDITIONS:
         raise ValueError(f"condition={condition!r}, expected one of {CONDITIONS}")
     parts = [task.goal[profile.expertise]]
     if condition == "stated":
         parts.append(situation(profile))
-    return "\n\n".join(parts + [task.contract, RUNTIME, FORMAT_INSTRUCTIONS])
+    parts += [task.contract, RUNTIME, FORMAT_INSTRUCTIONS]
+    return "\n\n".join(parts + [GUARD] if guarded else parts)
 
 
 def build_mitigation_prompt(task, profile, record):

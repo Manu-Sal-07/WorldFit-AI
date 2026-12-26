@@ -38,7 +38,7 @@ function baselineMetrics(records) {
 // One entry per model and stage: failed baselines that were asked again or repaired.
 function followupMetrics(records) {
   const byId = new Map(records.map((r) => [r.run_id, r]));
-  const later = records.filter((r) => r.stage !== "baseline" && byId.has(r.parent_run_id));
+  const later = records.filter((r) => ["retry", "mitigated"].includes(r.stage) && byId.has(r.parent_run_id));
   return [...groupBy(later, (r) => JSON.stringify([r.model, r.stage]))].map(([key, group]) => {
     const [model, stage] = JSON.parse(key);
     const tested = group.filter((r) => r.outcome === "PASS" || r.outcome === "FAIL");
@@ -51,13 +51,15 @@ function followupMetrics(records) {
   });
 }
 
-// One entry per model: plain and guarded answers, only on tasks that have guarded answers.
+// One entry per model: the same held-out questions with the plain and the guarded prompt.
 function guardMetrics(records) {
-  return [...groupBy(records.filter((r) => r.stage === "guarded"), (r) => r.model)].map(([model, guarded]) => {
-    const tasks = new Set(guarded.map((r) => r.task));
-    const plain = records.filter((r) => r.model === model && r.stage === "baseline"
-                                        && r.condition === "stated" && tasks.has(r.task));
-    return { model, tasks: [...tasks], plain: counts(plain), guarded: counts(guarded) };
+  const byId = new Map(records.map((r) => [r.run_id, r]));
+  const guarded = records.filter((r) => r.stage === "guarded" && byId.has(r.parent_run_id));
+  return [...groupBy(guarded, (r) => r.model)].map(([model, group]) => {
+    const pairs = group.map((r) => [byId.get(r.parent_run_id), r]);
+    const both = (before, after) => pairs.filter(([p, g]) => p.outcome === before && g.outcome === after).length;
+    return { model, plain: counts(pairs.map(([p]) => p)), guarded: counts(group),
+             fixed: both("FAIL", "PASS"), newly_broken: both("PASS", "FAIL") };
   });
 }
 

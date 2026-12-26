@@ -16,7 +16,7 @@ from .providers import StopRun
 from .verifier import verify
 
 RUNS_DIR = ROOT / "runs"
-# No model may see these before the guard text of step 8 in docs/PLAN.md is committed.
+# No model may see these before the guard text in prompts.py is committed. Only `held-out` asks them.
 HELD_OUT = ("shared_folder", "customer_cleanup", "live_rate")
 
 
@@ -72,11 +72,24 @@ def baseline_jobs(model, tasks, profiles, condition, repeats):
             for repeat in range(1, repeats + 1) for task in tasks.values() for profile in profiles.values()]
 
 
+def held_out_jobs(model, tasks, profiles, repeats=3):
+    """Every held-out question twice: with the plain prompt, and with the guarded one right after it."""
+    jobs = []
+    for plain in baseline_jobs(model, {i: tasks[i] for i in HELD_OUT}, profiles, "stated", repeats):
+        task, profile = tasks[plain["task"]], profiles[plain["profile"]]
+        jobs += [plain, make_job(model, task, profile, "stated", plain["repeat"],
+                                 build_prompt(task, profile, guarded=True), "guarded", plain["run_id"])]
+    return jobs
+
+
 def followup_jobs(model, records, tasks, profiles):
-    """For every failed baseline: ask the same question again, and ask for a repair with the evidence."""
+    """For every failed baseline: ask the same question again, and ask for a repair with the evidence.
+
+    Only for runs that stated the situation: elsewhere the repair would also reveal it, which a retry does not."""
     jobs = []
     for old in records.values():
-        if old["model"] == model and old["stage"] == "baseline" and old["outcome"] == "FAIL":
+        if old["model"] == model and old["stage"] == "baseline" and old["outcome"] == "FAIL" \
+                and old["condition"] == "stated":
             task, profile = tasks[old["task"]], profiles[old["profile"]]
             for stage, prompt in (("retry", old["prompt"]),
                                   ("mitigated", build_mitigation_prompt(task, profile, old))):
