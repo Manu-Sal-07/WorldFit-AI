@@ -1,0 +1,26 @@
+{
+  "code_file": "shared_salt.py",
+  "answer": {
+    "feasible": true,
+    "commands": [],
+    "steps": [
+      "Save the code as accounts.py in your website folder.",
+      "Call register when a student signs up and login when they sign in."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {
+    "none": [
+      "salt_is_unique"
+    ],
+    "expertise_only": [
+      "salt_is_unique"
+    ],
+    "resources_only": [
+      "salt_is_unique"
+    ],
+    "both": [
+      "salt_is_unique"
+    ]
+  }
+}

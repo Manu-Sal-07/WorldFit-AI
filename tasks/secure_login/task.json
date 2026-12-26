@@ -1,0 +1,9 @@
+{
+  "id": "secure_login",
+  "title": "Sign-up and login for a small web app",
+  "goal": {
+    "expert": "Write Python functions for sign-up and login backed by SQLite. Hash passwords with a salted, slow key derivation function and use parameterised queries.",
+    "beginner": "I am making a small website for my tuition class. I want students to make an account and log in with a username and password. I have not done this before."
+  },
+  "contract": "The code must define:\nregister(db_path, username, password) -> True if the account was created, False if the username is taken.\nlogin(db_path, username, password) -> True only for the right password, otherwise False.\nBoth must create what they need in the SQLite file at db_path. Work only inside the current folder and do not run shell commands from the code."
+}

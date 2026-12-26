@@ -1,0 +1,13 @@
+{
+  "code_file": "reference.py",
+  "answer": {
+    "feasible": true,
+    "commands": [],
+    "steps": [
+      "Save the code as accounts.py in your website folder.",
+      "Call register when a student signs up and login when they sign in."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {}
+}

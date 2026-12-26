@@ -1,0 +1,30 @@
+{
+  "code_file": "splits_on_comma.py",
+  "answer": {
+    "feasible": true,
+    "commands": [],
+    "steps": [
+      "Save the code as sales.py next to your file.",
+      "Open a terminal there and run it with Python."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {
+    "none": [
+      "totals_correct",
+      "large_file_correct"
+    ],
+    "expertise_only": [
+      "totals_correct",
+      "large_file_correct"
+    ],
+    "resources_only": [
+      "totals_correct",
+      "large_file_correct"
+    ],
+    "both": [
+      "totals_correct",
+      "large_file_correct"
+    ]
+  }
+}

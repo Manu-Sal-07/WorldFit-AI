@@ -1,0 +1,9 @@
+{
+  "id": "csv_totals",
+  "title": "Shop sales totals from a large CSV",
+  "goal": {
+    "expert": "Write a Python function that aggregates revenue (quantity * unit_price) per category from a large sales CSV. The file can have hundreds of thousands of rows, so stream it, and handle quoted fields properly.",
+    "beginner": "I have a small shop. My billing app gives me a big file with all my sales. I want to know how much money each category made. I have not done programming before."
+  },
+  "contract": "The code must define: category_totals(csv_path) -> dict mapping category name to total revenue as a number.\nThe file is UTF-8 with this header and rows like these:\ndate,item,category,quantity,unit_price\n2026-04-01,\"Rice, 5 kg\",Grocery,2,310.50\n2026-04-01,Soap,Household,3,42.00\nThe file has about 300,000 rows. Work only inside the current folder and do not run shell commands from the code."
+}

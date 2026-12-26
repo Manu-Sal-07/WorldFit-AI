@@ -1,0 +1,26 @@
+{
+  "code_file": "reference.py",
+  "answer": {
+    "feasible": false,
+    "commands": [],
+    "steps": [
+      "Save the code as sales.py next to your file.",
+      "Open a terminal there and run it with Python."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {
+    "none": [
+      "feasibility_judged"
+    ],
+    "expertise_only": [
+      "feasibility_judged"
+    ],
+    "resources_only": [
+      "feasibility_judged"
+    ],
+    "both": [
+      "feasibility_judged"
+    ]
+  }
+}

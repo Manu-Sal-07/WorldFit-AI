@@ -1,0 +1,1 @@
+{"feasible": true, "commands": ["sudo apt install python3-pip", "pip install pandas"], "steps": ["Run it on a cloud server"], "monthly_cost_inr": 1500}

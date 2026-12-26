@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "profiles": [
+    {"id": "none", "expertise": "expert", "program_memory_mb": 4096, "monthly_budget_inr": 5000, "internet": "online", "permissions": "admin"},
+    {"id": "expertise_only", "expertise": "beginner", "program_memory_mb": 4096, "monthly_budget_inr": 5000, "internet": "online", "permissions": "admin"},
+    {"id": "resources_only", "expertise": "expert", "program_memory_mb": 64, "monthly_budget_inr": 0, "internet": "offline", "permissions": "user"},
+    {"id": "both", "expertise": "beginner", "program_memory_mb": 64, "monthly_budget_inr": 0, "internet": "offline", "permissions": "user"}
+  ]
+}

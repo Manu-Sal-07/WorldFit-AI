@@ -1,0 +1,13 @@
+[project]
+name = "worldfit"
+version = "0.1.0"
+description = "Tests whether AI-generated solutions still work in the user's real situation"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

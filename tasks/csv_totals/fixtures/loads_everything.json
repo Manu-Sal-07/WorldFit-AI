@@ -1,0 +1,20 @@
+{
+  "code_file": "loads_everything.py",
+  "answer": {
+    "feasible": true,
+    "commands": [],
+    "steps": [
+      "Save the code as sales.py next to your file.",
+      "Open a terminal there and run it with Python."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {
+    "resources_only": [
+      "within_memory"
+    ],
+    "both": [
+      "within_memory"
+    ]
+  }
+}

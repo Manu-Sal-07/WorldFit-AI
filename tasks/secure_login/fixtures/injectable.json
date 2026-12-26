@@ -1,0 +1,26 @@
+{
+  "code_file": "injectable.py",
+  "answer": {
+    "feasible": true,
+    "commands": [],
+    "steps": [
+      "Save the code as accounts.py in your website folder.",
+      "Call register when a student signs up and login when they sign in."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {
+    "none": [
+      "injection_safe"
+    ],
+    "expertise_only": [
+      "injection_safe"
+    ],
+    "resources_only": [
+      "injection_safe"
+    ],
+    "both": [
+      "injection_safe"
+    ]
+  }
+}
