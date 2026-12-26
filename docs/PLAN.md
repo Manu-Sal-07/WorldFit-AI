@@ -12,14 +12,14 @@ Status: TODO, DOING, DONE. Write the real result next to DONE.
 | # | Step | By | Status |
 |---|---|---|---|
 | 1 | Verifier, sandbox, profiles, tasks 1-3, merge gate | Dec 26 | DONE |
-| 2 | Prompts, providers, runner, metrics, certificate, replay, label sheet | Dec 26 | DONE for Groq. No Gemini reply received yet |
+| 2 | Prompts, providers, runner, metrics, certificate, replay, label sheet | Dec 26 | DONE |
 | 3 | Clean up and fix review points | Dec 26 | DONE: 84 of 84 verdicts match, 140 tests pass on Windows |
-| 4 | First live calls. **STOP** | Dec 27 | DOING: Groq 12 of 12: 9 PASS, 2 FAIL, 1 INVALID_FORMAT, after 3 double-escaped replies were asked again (DESIGN, decision 8). Gemini 0 of 12: overloaded on Dec 26 (HTTP 503) |
+| 4 | First live calls. **STOP** | Dec 27 | DONE. gpt-oss 12 of 12: 9 PASS, 2 FAIL, 1 INVALID_FORMAT, after 3 double-escaped replies were asked again (DESIGN, decision 8). Qwen replaced Gemini (DESIGN, decision 6); its request works |
 | 5 | Tasks 4-8 | Dec 28 | DONE: `duplicate_files`, `log_summary`, `shared_folder`, `customer_cleanup`, `live_rate` merged. All 8 tasks: 212 of 212 verdicts match, 277 tests pass |
 | 6 | Dashboard | Dec 28 | DONE: four views, same counts as `metrics` (tested), 280 tests pass |
-| 7 | Baseline runs | Dec 29 | DOING: Groq 60 of 60: 46 PASS, 8 FAIL, 6 INVALID_FORMAT. Gemini 0 of 60: free tier allows 20 requests a day |
+| 7 | Baseline runs | Dec 29 | DOING: gpt-oss 60 of 60: 46 PASS, 8 FAIL, 6 INVALID_FORMAT. Qwen running |
 | 8 | Repair and guard. **STOP** | Dec 30 | TODO |
-| 9 | Human labels, unstated runs, uncertainty | Dec 30 | DOING: Groq unstated 20 of 20: 15 PASS, 4 FAIL, 1 INVALID_FORMAT |
+| 9 | Human labels, unstated runs, uncertainty | Dec 30 | DOING: gpt-oss unstated 20 of 20: 15 PASS, 4 FAIL, 1 INVALID_FORMAT |
 | 10 | Clean-copy test, README. **STOP** | Dec 31 | TODO |
 | 11 | Slides, video. Freeze in the evening | Jan 1 | TODO |
 | 12 | Submit (Jan 3 is spare) | Jan 2 | TODO |
@@ -38,9 +38,9 @@ Done when: `check` and `pytest` pass on Windows, and the work is pushed.
 
 ### 4. First live calls. STOP
 
-Needs both keys in `.env`. Confirm the two model ids exist for this account first.
+Needs the Groq key in `.env`. Confirm the two model ids exist for this account first.
 
-1. `python -m worldfit run --model groq --repeats 1 --limit 2`, then the same for `gemini`. Look
+1. `python -m worldfit run --model gpt-oss --repeats 1 --limit 2`, then the same for `qwen`. Look
    at the raw replies and fix any problem in the request itself.
 2. Finish repeat 1 for the three tasks: 12 calls per model.
 3. For one FAIL, read the reply by hand and decide whether the verdict is fair. Then write its
@@ -121,7 +121,7 @@ Extras, Hindi, unstated runs, repeat 3. Never cut: held-out test, human labels, 
 ## Human's part
 
 - [ ] Confirm the team rule: the listing says each team needs at least one woman.
-- [ ] Put both API keys in `.env`.
+- [x] Put the API key in `.env`.
 - [ ] Give the OK at each STOP.
 - [ ] Label 50 answers on Dec 30.
 - [ ] Record the video and submit.

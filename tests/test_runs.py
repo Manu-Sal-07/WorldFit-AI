@@ -146,7 +146,7 @@ def api(monkeypatch):
     server = HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}/"
-    monkeypatch.setattr(providers, "URLS", {"groq": url, "gemini": url})
+    monkeypatch.setattr(providers, "URL", url)
     monkeypatch.setattr(providers.time, "sleep", waits.append)
     yield queue, seen, waits
     server.shutdown()
@@ -159,17 +159,17 @@ GROQ_OK = (200, {}, {"choices": [{"message": {"content": "hello"}, "finish_reaso
 def test_groq_waits_as_told_then_succeeds(api):
     queue, seen, waits = api
     queue += [(429, {"retry-after": "7"}, {"error": "tokens per minute"}), GROQ_OK]
-    assert ask("groq", "hi", "k")[0] == "hello"
+    assert ask("gpt-oss", "hi", "k")[0] == "hello"
     assert waits == [8.0] and seen[0][0]["Authorization"] == "Bearer k"
 
 
-def test_gemini_text_is_taken_from_output_steps_only(api):
+def test_both_models_get_the_same_request(api):
     queue, seen, _ = api
-    queue.append((200, {}, {"status": "completed", "steps": [
-        {"type": "thought", "content": [{"type": "text", "text": "hmm"}]},
-        {"type": "model_output", "content": [{"type": "text", "text": "hel"}, {"type": "text", "text": "lo"}]}]}))
-    assert ask("gemini", "hi", "k")[0] == "hello"
-    assert seen[0][1]["input"] == "hi"
+    queue += [GROQ_OK, GROQ_OK]
+    for name in providers.MODELS:
+        ask(name, "hi", "k")
+    first, second = (body for _, body in seen)
+    assert [first.pop("model"), second.pop("model")] == list(providers.MODELS.values()) and first == second
 
 
 @pytest.mark.parametrize("reply", [
@@ -182,7 +182,7 @@ def test_hopeless_responses_stop_at_once_without_leaking_the_key(api, reply):
     queue, seen, _ = api
     queue.append(reply)
     with pytest.raises(StopRun) as stopped:
-        ask("groq", "hi", "SECRET")
+        ask("gpt-oss", "hi", "SECRET")
     assert len(seen) == 1 and "SECRET" not in str(stopped.value)
 
 
@@ -190,27 +190,27 @@ def test_repeated_server_errors_give_up(api):
     queue, seen, _ = api
     queue += [(503, {}, {})] * providers.ATTEMPTS
     with pytest.raises(StopRun):
-        ask("groq", "hi", "k")
+        ask("gpt-oss", "hi", "k")
     assert len(seen) == providers.ATTEMPTS
 
 
 def test_reply_that_broke_groqs_format_is_kept_as_a_reply(api):
     api[0].append((400, {}, {"error": {"code": "json_validate_failed", "failed_generation": '{"feas'}}))
-    assert ask("groq", "hi", "k")[0] == '{"feas'
+    assert ask("gpt-oss", "hi", "k")[0] == '{"feas'
 
 
 def test_groqs_reason_for_rejecting_a_format_is_saved(api):
     api[0].append((400, {}, {"error": {"message": "some reason", "failed_generation": "{"}}))
-    assert ask("groq", "hi", "k")[1] == {"finish": "failed_generation", "error": "some reason"}
+    assert ask("gpt-oss", "hi", "k")[1] == {"finish": "failed_generation", "error": "some reason"}
 
 
 def test_key_comes_from_env_file(tmp_path, monkeypatch):
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     path = tmp_path / "keys"
     with pytest.raises(StopRun, match="GROQ_API_KEY"):
-        load_key("groq", path)
+        load_key(path)
     path.write_text('# note\nGROQ_API_KEY="abc"\n', encoding="utf-8")
-    assert load_key("groq", path) == "abc"
+    assert load_key(path) == "abc"
 
 
 # --- metrics, on tiny hand-made records with countable answers ---
@@ -260,7 +260,7 @@ def test_catch_rate_and_precision():
 
 def test_cut_off_replies_are_told_apart_from_other_format_errors():
     records = as_dict(*(rec(i, outcome="INVALID_FORMAT") for i in "abcde"), rec("f"))
-    finish = {"a": "length", "b": "incomplete", "c": "stop", "d": "failed_generation", "f": "length"}
+    finish = {"a": "length", "b": "length", "c": "stop", "d": "failed_generation", "f": "length"}
     raw = {i: {"call": {"finish": value}} for i, value in finish.items()}  # nothing is known about "e"
     records["c"]["raw_reply"] = json.dumps({"feasible": True, "code": "a = 1\\nb = 2"})
     assert invalid_metrics(records, raw) == {
@@ -319,10 +319,10 @@ def test_held_out_tasks_are_never_asked(monkeypatch):
     monkeypatch.setattr(cli, "load_tasks", lambda: {**TASKS, "live_rate": TASKS["csv_totals"]})
     monkeypatch.setattr(cli, "baseline_jobs", lambda model, tasks, *rest: planned.extend(tasks) or [])
     monkeypatch.setattr(cli, "_run", lambda *args, **kw: 0)
-    monkeypatch.setattr("sys.argv", ["worldfit", "run", "--model", "groq"])
+    monkeypatch.setattr("sys.argv", ["worldfit", "run", "--model", "gpt-oss"])
     cli.main()
     assert "csv_totals" in planned and not set(planned) & set(cli.HELD_OUT)
-    monkeypatch.setattr("sys.argv", ["worldfit", "run", "--model", "groq", "--task", "live_rate"])
+    monkeypatch.setattr("sys.argv", ["worldfit", "run", "--model", "gpt-oss", "--task", "live_rate"])
     with pytest.raises(SystemExit, match="held out"):
         cli.main()
 

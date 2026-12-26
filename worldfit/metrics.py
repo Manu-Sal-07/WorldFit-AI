@@ -4,7 +4,7 @@ from collections import Counter
 from .answer import AnswerFormatError, DoubleEscapedError, parse_answer
 
 LABELS = ("works", "broken")
-CUT_OFF = ("length", "incomplete")  # how Groq and Gemini report that the token limit was reached
+CUT_OFF = "length"  # how the API reports that the token limit was reached
 
 
 def counts(records):
@@ -74,7 +74,7 @@ def invalid_metrics(records, raw):
             row = result.setdefault((r["model"], r["condition"], r["stage"]),
                                     {"invalid": 0, "cut_off": 0, "unclear": 0, "escaped_twice": 0})
             row["invalid"] += 1
-            row["cut_off"] += finish in CUT_OFF
+            row["cut_off"] += finish == CUT_OFF
             row["unclear"] += finish == "failed_generation"
             row["escaped_twice"] += _escaped_twice(r.get("raw_reply"))
     return result

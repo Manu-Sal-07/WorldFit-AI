@@ -1,4 +1,4 @@
-"""Talks to the two model APIs. Sampling settings stay at each provider's default."""
+"""Talks to Groq, which serves both models. They get the same request; other settings stay at the default."""
 import http.client
 import json
 import os
@@ -9,13 +9,11 @@ import urllib.request
 
 from .profiles import ROOT
 
-MODELS = {"groq": "openai/gpt-oss-120b", "gemini": "gemini-3.8-flash"}
-KEY_NAMES = {"groq": "GROQ_API_KEY", "gemini": "GEMINI_API_KEY"}
-URLS = {"groq": "https://api.groq.com/openai/v1/chat/completions",
-        "gemini": "https://generativelanguage.googleapis.com/v1beta/interactions"}
-# Groq's limit is 8,000 tokens a minute for prompt and reply together, so leave room for the prompt.
-GROQ_MAX_TOKENS = 5500
-GEMINI_MAX_TOKENS = 16000
+MODELS = {"gpt-oss": "openai/gpt-oss-120b", "qwen": "qwen/qwen3.8-27b"}
+KEY_NAME = "GROQ_API_KEY"
+URL = "https://api.groq.com/openai/v1/chat/completions"
+# The limit is 8,000 tokens a minute for prompt and reply together, so leave room for the prompt.
+MAX_TOKENS = 5500
 MAX_WAIT_SECONDS = 120
 ATTEMPTS = 5
 
@@ -36,16 +34,15 @@ class RequestRejected(StopRun):
         self.code, self.body = code, body
 
 
-def load_key(provider, env_file=ROOT / ".env"):
-    name = KEY_NAMES[provider]
-    value = os.environ.get(name, "")
+def load_key(env_file=ROOT / ".env"):
+    value = os.environ.get(KEY_NAME, "")
     if not value and env_file.exists():
         for line in env_file.read_text(encoding="utf-8-sig").splitlines():
             key, _, found = line.partition("=")
-            if key.strip() == name:
+            if key.strip() == KEY_NAME:
                 value = found.strip().strip("\"'")
     if not value:
-        raise StopRun(f"{name} is not set. Put it in a file named .env in the project folder.")
+        raise StopRun(f"{KEY_NAME} is not set. Put it in a file named .env in the project folder.")
     return value
 
 
@@ -86,13 +83,13 @@ def _post(url, headers, body, key):
     raise StopRun(f"no usable response after {ATTEMPTS} attempts ({problem})")
 
 
-def _ask_groq(prompt, key):
-    body = {"model": MODELS["groq"], "messages": [{"role": "user", "content": prompt}],
-            "max_completion_tokens": GROQ_MAX_TOKENS,
+def _ask_groq(model, prompt, key):
+    body = {"model": model, "messages": [{"role": "user", "content": prompt}],
+            "max_completion_tokens": MAX_TOKENS,
             "response_format": {"type": "json_schema",
                                 "json_schema": {"name": "answer", "strict": True, "schema": SCHEMA}}}
     try:
-        data = _post(URLS["groq"], {"Authorization": f"Bearer {key}"}, body, key)
+        data = _post(URL, {"Authorization": f"Bearer {key}"}, body, key)
     except RequestRejected as exc:
         # Groq answers 400 when the model's own output broke the format. That is a reply, not an outage.
         try:
@@ -105,19 +102,9 @@ def _ask_groq(prompt, key):
     return choice["message"].get("content") or "", {"finish": choice.get("finish_reason"), "usage": data.get("usage")}
 
 
-def _ask_gemini(prompt, key):
-    body = {"model": MODELS["gemini"], "input": prompt,
-            "generation_config": {"max_output_tokens": GEMINI_MAX_TOKENS},
-            "response_format": {"type": "text", "mime_type": "application/json", "schema": SCHEMA}}
-    data = _post(URLS["gemini"], {"x-goog-api-key": key, "Api-Revision": "2026-05-20"}, body, key)
-    text = "".join(part.get("text") or "" for step in data["steps"] if step.get("type") == "model_output"
-                   for part in step.get("content") or [])
-    return text, {"finish": data.get("status"), "usage": data.get("usage")}
-
-
-def ask(provider, prompt, key):
+def ask(name, prompt, key):
     """Return (exact reply text, details about the call)."""
     try:
-        return {"groq": _ask_groq, "gemini": _ask_gemini}[provider](prompt, key)
+        return _ask_groq(MODELS[name], prompt, key)
     except (KeyError, IndexError, TypeError, AttributeError) as exc:
-        raise StopRun(f"unexpected response layout from {provider}: {exc!r}") from exc
+        raise StopRun(f"unexpected response layout from Groq: {exc!r}") from exc

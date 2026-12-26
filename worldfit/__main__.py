@@ -63,7 +63,7 @@ def _run(args, jobs, again=False):
 
     def call(prompt):
         nonlocal key
-        key = key or load_key(args.model)
+        key = key or load_key()
         return ask(args.model, prompt, key)
 
     try:

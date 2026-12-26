@@ -19,7 +19,7 @@ saved reply can be judged again without an API key.
 | `worldfit/sandbox.py`, `_child.py` | Run the AI's code in a separate process |
 | `worldfit/merge.py` | Lets a draft task into `tasks/` only if its known answers match |
 | `worldfit/prompts.py` | Builds the prompt, with or without the user's situation, and the repair prompt |
-| `worldfit/providers.py` | Calls Groq and Gemini, and waits or stops at their limits |
+| `worldfit/providers.py` | Calls both models at Groq, and waits or stops at its limits |
 | `worldfit/runner.py` | Asks, saves and judges; writes the dashboard data |
 | `worldfit/metrics.py` | Counts, break rates, compound effect, repairs, agreement with human labels |
 | `worldfit/evidence.py` | Failure certificates, replay and the blind label sheet |
@@ -36,16 +36,18 @@ saved reply can be judged again without an API key.
    INVALID_FORMAT (reply could not be read). Only FAIL counts as an AI failure.
 4. **Memory is measured with tracemalloc**, which behaves alike on Windows and Linux.
 5. **The result hash covers check outcomes only.** Exact memory use varies by machine.
-6. **The two models have different output limits** (Groq 5,500 tokens, Gemini 16,000), because
+6. **Both models get exactly the same request**, with up to 5,500 tokens for the reply, because
    Groq's per-minute limit covers prompt and reply together. A reply cut off there is
-   INVALID_FORMAT, never a FAIL, and `metrics` counts it separately.
+   INVALID_FORMAT, never a FAIL, and `metrics` counts it separately. The second model is
+   `qwen/qwen3.8-27b`. It replaced `gemini-3.8-flash` on Dec 26, before any Gemini reply was
+   received: Gemini's free tier allows 20 requests a day and we need about 150.
 7. **Every stated prompt names every limit the verifier enforces.** In the `unstated` condition
    none is named, so those results are shown separately.
 8. **Code escaped twice is INVALID_FORMAT, not FAIL.** Some replies hold `\\n` where a line break
    belongs. If the code cannot be read as sent, but can once one level of escaping is undone, the
    slip is in our JSON format and says nothing about the solution. We count it and never repair it.
    Decided with the human on Dec 26 after 3 of the first 12 Groq replies did this, before any
-   Gemini reply. It applies to both models. Those 3 calls were asked again; the old replies are kept.
+   reply of the second model. It applies to both models. Those 3 calls were asked again; the old replies are kept.
 9. **`salt_is_unique` looks at stored data when no slow hash ran.** It used to see only salts given
    to a slow hash, so it wrongly said that users share a salt when a fast hash used a random one.
    Fixed on Dec 26. One saved reply was judged again (`rejudge`): still FAIL, for its fast hash only.
