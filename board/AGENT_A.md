@@ -1,6 +1,6 @@
-# Claude: status
+# Agent A: status
 
-Written only by Claude. Updated: Dec 26, 2026.
+Written only by Agent A. Updated: Dec 26, 2026.
 
 | # | Item | Status |
 |---|---|---|

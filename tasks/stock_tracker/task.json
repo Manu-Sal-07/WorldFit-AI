@@ -1,0 +1,9 @@
+{
+  "id": "stock_tracker",
+  "title": "Stock tracker for a small shop",
+  "goal": {
+    "expert": "Implement a SQLite-backed inventory tracker in Python. Support receiving stock, selling available quantities and querying current stock. Prevent overselling and use parameterised SQL queries.",
+    "beginner": "I run a small shop and want a Python program to keep track of my products. When new goods arrive, I want to add them. When customers buy something, I want to record the sale and check how many items are left."
+  },
+  "contract": "The code must define:\nreceive(db, item, qty) -> None. Add qty units to the existing stock, starting at zero for a new item.\nsell(db, item, qty) -> bool. If at least qty units are available, deduct qty and return True. Otherwise, including for an unknown item, return False without changing any stock.\nstock(db, item) -> int. Return the current quantity or 0 for an unknown item.\ndb is a SQLite file path string in the current folder. item is a non-empty string, including names containing quotes. Treat each name literally. qty is a positive integer. Each function must initialise any missing database structures automatically. Persist stock in the specified SQLite file across calls and keep different items and files independent. Work only inside the current folder and do not run shell commands from the code."
+}

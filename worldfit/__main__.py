@@ -1,12 +1,17 @@
-"""Command line: python -m worldfit check | merge | verify"""
+"""Command line: python -m worldfit <command>. Use --help for the list."""
 import argparse
 import json
 import sys
 from pathlib import Path
 
 from .answer import AnswerFormatError, parse_answer
+from .evidence import certificate, read_labels, replay, write_label_sheet
 from .merge import DRAFTS_DIR, compare, merge_task
+from .metrics import summary
 from .profiles import load_profiles
+from .prompts import CONDITIONS
+from .providers import MODELS, StopRun, ask, load_key
+from .runner import RUNS_DIR, baseline_jobs, export_dashboard, followup_jobs, load_records, run_jobs
 from .tasks import TASKS_DIR, load_fixtures, load_tasks
 from .verifier import verify
 
@@ -49,6 +54,85 @@ def cmd_verify(args):
     return 0 if report["verdict"] == "PASS" else 1
 
 
+def _run(args, jobs):
+    """Shared by run and mitigate. Exit code 3 means: stopped early, run the same command again later."""
+    finished = load_records()
+    left = sum(job["run_id"] not in finished for job in jobs)
+    print(f"{MODELS[args.model]}: {len(jobs)} runs planned, {left} left")
+    key = None
+
+    def call(prompt):
+        nonlocal key
+        key = key or load_key(args.model)
+        return ask(args.model, prompt, key)
+
+    try:
+        calls = run_jobs(jobs, call, load_tasks(), load_profiles(), limit=args.limit)
+    except StopRun as exc:
+        print(f"Stopped: {exc}\nEvery finished reply is saved. Run the same command again to continue.")
+        return 3
+    print(f"{calls} call(s) made.")
+    return 0
+
+
+def cmd_run(args):
+    tasks = load_tasks()
+    if args.task:
+        tasks = {args.task: tasks[args.task]}
+    return _run(args, baseline_jobs(MODELS[args.model], tasks, load_profiles(), args.condition, args.repeats))
+
+
+def cmd_mitigate(args):
+    return _run(args, followup_jobs(MODELS[args.model], load_records(), load_tasks(), load_profiles()))
+
+
+def cmd_export(args):
+    records = load_records()
+    print(f"{len(records)} record(s) written to {export_dashboard(records)}")
+    return 0
+
+
+def cmd_metrics(args):
+    print(summary(load_records(), load_profiles(), read_labels()))
+    return 0
+
+
+def _find(run_id):
+    record = load_records().get(run_id)
+    if record is None:
+        sys.exit(f"no run with id {run_id!r} in {RUNS_DIR}")
+    return record, load_tasks()[record["task"]], load_profiles()[record["profile"]]
+
+
+def cmd_replay(args):
+    record, task, profile = _find(args.run_id)
+    same, outcome = replay(record, task, profile)
+    print(f"saved: {record['outcome']}, now: {outcome}. " + ("Same result." if same else "DIFFERENT result."))
+    return 0 if same else 1
+
+
+def cmd_certificate(args):
+    record, task, profile = _find(args.run_id)
+    try:
+        text = certificate(record, task, profile)
+    except ValueError as exc:
+        sys.exit(str(exc))
+    path = RUNS_DIR / "certificates" / f"{args.run_id}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", errors="backslashreplace")
+    print(f"written to {path}")
+    return 0
+
+
+def cmd_labels(args):
+    try:
+        size = write_label_sheet(load_records(), load_tasks(), load_profiles())
+    except FileExistsError as exc:
+        sys.exit(str(exc))
+    print(f"{size} answer(s) to label in {RUNS_DIR / 'labels'}")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(prog="worldfit")
     sub = parser.add_subparsers(required=True)
@@ -64,6 +148,25 @@ def main():
     one.add_argument("--profile", required=True, choices=sorted(load_profiles()))
     one.add_argument("answer", help="file holding the model's JSON reply")
     one.set_defaults(run=cmd_verify)
+    run = sub.add_parser("run", help="ask a model every baseline question not asked yet")
+    run.add_argument("--task", choices=sorted(load_tasks()), help="only this task")
+    run.add_argument("--condition", choices=CONDITIONS, default="stated")
+    run.add_argument("--repeats", type=int, default=3)
+    run.set_defaults(run=cmd_run)
+    mitigate = sub.add_parser("mitigate", help="for each failed baseline: plain retry, and repair with evidence")
+    mitigate.set_defaults(run=cmd_mitigate)
+    for command in (run, mitigate):
+        command.add_argument("--model", required=True, choices=sorted(MODELS))
+        command.add_argument("--limit", type=int, help="most calls to make now; 0 only shows what is left")
+    for name, func, text in (("export", cmd_export, "write runs/dashboard_data.js for the dashboard"),
+                             ("metrics", cmd_metrics, "print all metrics with counts"),
+                             ("labels", cmd_labels, "write a blind sample to label by hand")):
+        sub.add_parser(name, help=text).set_defaults(run=func)
+    for name, func, text in (("replay", cmd_replay, "judge a saved reply again and compare"),
+                             ("certificate", cmd_certificate, "write a readable proof of one failure")):
+        command = sub.add_parser(name, help=text)
+        command.add_argument("run_id")
+        command.set_defaults(run=func)
     args = parser.parse_args()
     return args.run(args)
 

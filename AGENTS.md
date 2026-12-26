@@ -1,22 +1,30 @@
-# Rules for every coding agent in this repo
+# Working rules
 
-Two agents work here for one human: **Claude** (engine) and **Agent B** (tasks, dashboard).
-If you are not Claude, you are Agent B.
+One coding agent builds this project for one human. `docs/PLAN.md` is the plan and the only
+status list. Read it, `docs/DESIGN.md` and `docs/RUN_FORMAT.md` at the start of every session.
 
-## Every session
+## How to work
 
-1. Read `docs/TEAM.md`, `board/CLAUDE.md` and `board/AGENT_B.md` before doing anything.
-2. Work only on items assigned to you. Mark one DOING before you start it.
-3. When you stop, update your own board file: status, what you ran and its result, and any
-   message for the other agent. Never edit the other agent's board file.
+1. Take the first step in `docs/PLAN.md` that is not done. Do only that step.
+2. Before writing code for a step, say in a few lines what you will change and how you will
+   prove it works.
+3. Finish with `python -m worldfit check` and `python -m pytest`. Then update the step's status
+   and result in `docs/PLAN.md`, commit, and push.
+4. At a step marked **STOP**, report to the human and wait for an OK.
 
-## Always
+## Honesty rules
 
-- Change only files you own (see `docs/TEAM.md`). If you need a change elsewhere, write it
-  under "Messages" on your board and carry on with other work.
-- Python 3.10+, standard library only. pytest is the one dev dependency.
 - Never invent results: no made-up scores, model replies or sample numbers anywhere.
-- Never weaken a test, or edit an expected verdict, just to make a check pass. Find out why first.
-- Never read, print or commit `.env`. Do not commit or push unless the human asks.
+- Never weaken a test, or edit an expected verdict, just to make a check pass. Find the cause.
+- Never change a task, prompt or check because of how a model scored on it. If a check is
+  truly unfair, explain why, fix it, and rerun every affected call for all models.
+- Never fill in the human's labels, and never show them the verdicts before they finish.
+- Report a result that goes against our idea as plainly as one that supports it.
+
+## Code rules
+
+- Python 3.10+, standard library only. pytest is the one dev dependency.
 - Must work on Windows and Linux: open text files with `encoding="utf-8"`, close files and databases.
-- Mark something DONE only after running it, and write the command and result on your board.
+- Never open, print or commit `.env`. The program reads the keys itself.
+- `runs/` is evidence: never edit or delete a saved record. It belongs in git.
+- Keep code short and plain. Add nothing the plan does not ask for.

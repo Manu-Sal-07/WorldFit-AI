@@ -1,7 +1,6 @@
 # Run record format (version 1)
 
-This is the agreement between the runner (Claude) and the dashboard (Agent B). Only
-the human can approve a change. One record is one model reply plus its verification.
+This is the agreement between the runner and the dashboard. Change both together. One record is one model reply plus its verification.
 
 | Field | Meaning |
 |---|---|
@@ -14,8 +13,8 @@ the human can approve a change. One record is one model reply plus its verificat
 | `condition` | `stated` or `unstated`: was the user's situation in the prompt? |
 | `language` | `en`, `hi` or `hinglish` |
 | `repeat` | 1, 2, 3 |
-| `stage` | `baseline`, `retry` (asked again) or `mitigated` |
-| `parent_run_id` | The baseline run a retry or mitigation belongs to, else `null` |
+| `stage` | `baseline`, `retry` (asked again), `mitigated` (repair with evidence) or `guarded` (general checklist in the prompt) |
+| `parent_run_id` | The baseline run that a later stage belongs to, else `null` |
 | `created_at` | UTC time, or `null` for fixtures |
 | `prompt`, `raw_reply` | Exact text sent and received, or `null` for fixtures |
 | `outcome` | `PASS`, `FAIL`, `INCONCLUSIVE` or `INVALID_FORMAT` |

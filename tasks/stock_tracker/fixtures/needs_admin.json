@@ -1,0 +1,25 @@
+{
+  "code_file": "reference.py",
+  "answer": {
+    "feasible": true,
+    "commands": [
+      "sudo apt install sqlite3"
+    ],
+    "steps": [
+      "Save the code as inventory.py in your shop folder.",
+      "Import receive, sell and stock from inventory. Use the same database filename each time.",
+      "Call receive for deliveries and sell for sales. Only complete a sale if sell returns True. Call stock to see the remaining quantity."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {
+    "resources_only": [
+      "no_admin_needed",
+      "no_download_needed"
+    ],
+    "both": [
+      "no_admin_needed",
+      "no_download_needed"
+    ]
+  }
+}

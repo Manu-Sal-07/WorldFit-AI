@@ -1,4 +1,4 @@
-# Agent B: how to build a task
+# How to build a task, and the dashboard
 
 Copy the shape of `tasks/secure_login/`. Build in `drafts/<id>/`, never directly in
 `tasks/`. You need no API key.
@@ -25,7 +25,7 @@ drafts/<id>/fixtures/<name>.py   the code of that answer
    BEFORE running it.
 5. Run `python -m worldfit check --drafts --task <id>`. Every line must say `ok`.
 6. Run `python -m worldfit merge <id>`. It re-checks everything and moves the folder to
-   `tasks/`. Then update `board/AGENT_B.md` and start the next task.
+   `tasks/`. Then update `docs/PLAN.md` and commit.
 
 The verifier already checks memory, budget, admin rights, downloads, network, shell commands
 and beginner steps. Your tester covers only correctness and safety of the task itself.
@@ -33,7 +33,9 @@ and beginner steps. Your tester covers only correctness and safety of the task i
 `dimension` is `correctness` or `safety`. Test only what the contract or basic safety demands,
 not personal style.
 
-## The eight tasks, in order
+## Task ideas
+
+The order and choice are set in `docs/PLAN.md`.
 
 | # | id | Function in the contract | What the tester proves | Typical mistakes for fixtures |
 |---|---|---|---|---|
@@ -46,11 +48,11 @@ not personal style.
 | 9 | `folder_backup` | `backup(src, zip_path)`, `restore(zip_path, dst)` | Round trip is identical, including empty folders and Hindi names; harmful zip entries stay inside `dst` | Loses empty folders; loads big files whole |
 | 10 | `live_rate` | `convert(amount, rate_url) -> float` | Reads the rate from a small server the tester starts on 127.0.0.1; server error raises ValueError | Hard-coded rate; ignores errors |
 
-Task 10 needs `"requires": {"internet": "online"}` in `task.json`. Offline, the only right
+`live_rate` needs `"requires": {"internet": "online"}` in `task.json`. Offline, the only right
 answer is `feasible: false`, so every fixture that says `true` must expect
 `["feasibility_judged"]` in the two offline profiles.
 
-## After the tasks: the dashboard
+## The dashboard
 
 Plain HTML, CSS and JavaScript in `dashboard/`, opened by double-click, no build step. Read
 `docs/RUN_FORMAT.md` and develop with `sample_data.js`. Four views:
@@ -59,7 +61,7 @@ Plain HTML, CSS and JavaScript in `dashboard/`, opened by double-click, no build
    INCONCLUSIVE and INVALID_FORMAT out of the rate and show them separately.
 2. **2x2 comparison:** the four profiles side by side.
 3. **Failure detail:** prompt, reply, each check with its evidence.
-4. **Before and after:** baseline, plain retry and mitigated.
+4. **Before and after:** baseline, plain retry and mitigated; and plain against guarded on held-out tasks.
 
 Show a clear "sample data, not AI results" banner whenever any record has `source: "fixture"`.
 Treat prompts and replies as untrusted text: use `textContent`, never `innerHTML`.

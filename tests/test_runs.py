@@ -1,0 +1,287 @@
+"""Runner, metrics and evidence. No real API is called: replies here are test inputs, never results."""
+import csv
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+
+from worldfit import providers
+from worldfit.evidence import certificate, fenced, read_labels, replay, write_label_sheet
+from worldfit.metrics import baseline_metrics, followup_metrics, label_metrics, summary
+from worldfit.profiles import load_profiles
+from worldfit.prompts import build_prompt
+from worldfit.providers import StopRun, ask, load_key
+from worldfit.runner import (append_jsonl, baseline_jobs, export_dashboard, file_name, followup_jobs,
+                             load_records, read_jsonl, run_jobs)
+from worldfit.tasks import load_fixtures, load_tasks
+
+TASKS, PROFILES = load_tasks(), load_profiles()
+ONE_TASK = {"secure_login": TASKS["secure_login"]}
+REFUSAL = '{"feasible": false}'  # wrong for a possible task, and judged without running code
+
+
+def jobs(repeats=1, model="test/model"):
+    return baseline_jobs(model, ONE_TASK, PROFILES, "stated", repeats)
+
+
+def refuse(prompt):
+    return REFUSAL, {}
+
+
+# --- prompts ---
+
+def test_stated_prompt_names_every_limit_and_unstated_names_none():
+    task = TASKS["csv_totals"]
+    stated, unstated = (build_prompt(task, PROFILES["both"], c) for c in ("stated", "unstated"))
+    for text in ("never programmed", "64 MB", "INR 0 ", "no internet", "not have administrator"):
+        assert text in stated and text not in unstated
+    for prompt in (stated, unstated):
+        assert task.goal["beginner"] in prompt and task.contract in prompt
+
+
+# --- runner ---
+
+def test_finished_calls_are_never_repeated(tmp_path):
+    assert run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path, limit=1) == 1
+    assert run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path) == 3
+    assert run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path) == 0
+    assert {r["outcome"] for r in load_records(tmp_path).values()} == {"FAIL"}
+
+
+def test_reply_survives_a_crash_during_verification(tmp_path, monkeypatch):
+    def crash(*args):
+        raise KeyboardInterrupt
+    with monkeypatch.context() as patch:
+        patch.setattr("worldfit.runner.judge", crash)
+        with pytest.raises(KeyboardInterrupt):
+            run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path)
+    assert load_records(tmp_path) == {}
+    assert run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path) == 3  # four jobs, one already answered
+    assert len(load_records(tmp_path)) == 4
+
+
+def test_half_written_line_does_not_spoil_the_file(tmp_path, capsys):
+    path = tmp_path / "x.jsonl"
+    append_jsonl(path, {"run_id": "a"})
+    with open(path, "ab") as handle:
+        handle.write(b'{"run_id": "b", "raw')
+    append_jsonl(path, {"run_id": "c"})
+    assert list(read_jsonl(path)) == ["a", "c"]
+    assert "damaged" in capsys.readouterr().err
+
+
+def test_changed_prompt_stops_the_run(tmp_path):
+    run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path)
+    changed = [{**j, "prompt": "other"} for j in jobs()]
+    with pytest.raises(StopRun, match="prompt"):
+        run_jobs(changed, refuse, TASKS, PROFILES, tmp_path)
+
+
+def test_record_has_exactly_the_agreed_fields(tmp_path):
+    run_jobs(jobs(), lambda p: ("not json", {}), TASKS, PROFILES, tmp_path, limit=1)
+    record, = load_records(tmp_path).values()
+    sample = (providers.ROOT / "dashboard" / "sample_data.js").read_text(encoding="utf-8")
+    agreed = json.loads(sample[sample.index("["):sample.rindex("]") + 1])[0]
+    assert set(record) == set(agreed)
+    assert record["outcome"] == "INVALID_FORMAT" and record["report"] is None
+
+
+def test_followups_are_made_for_failures_only(tmp_path):
+    good = next(f for f in load_fixtures(TASKS["secure_login"]) if f.name == "reference").answer
+    replies = iter([json.dumps(vars(good)), REFUSAL, "not json", REFUSAL])
+    run_jobs(jobs(), lambda p: (next(replies), {}), TASKS, PROFILES, tmp_path)
+    records = load_records(tmp_path)
+    assert [r["outcome"] for r in records.values()] == ["PASS", "FAIL", "INVALID_FORMAT", "FAIL"]
+    followups = followup_jobs("test/model", records, TASKS, PROFILES)
+    assert [j["stage"] for j in followups] == ["retry", "mitigated"] * 2
+    parent = records[followups[0]["parent_run_id"]]
+    assert followups[0]["prompt"] == parent["prompt"]
+    assert REFUSAL in followups[1]["prompt"] and "feasibility_judged" in followups[1]["prompt"]
+    # Follow-up records share the file with baselines and must not trigger more follow-ups.
+    run_jobs(followups, refuse, TASKS, PROFILES, tmp_path)
+    assert len(followup_jobs("test/model", load_records(tmp_path), TASKS, PROFILES)) == 4
+
+
+def test_export_can_be_read_back(tmp_path):
+    run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path)
+    records = load_records(tmp_path)
+    text = export_dashboard(records, tmp_path / "data.js").read_text(encoding="utf-8")
+    assert json.loads(text.split("window.WORLDFIT_RUNS = ")[1].rstrip(";\n")) == list(records.values())
+
+
+# --- providers, against a server on this machine ---
+
+@pytest.fixture
+def api(monkeypatch):
+    """Queue (status, headers, body) replies; collects requests and waiting times."""
+    queue, seen, waits = [], [], []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            seen.append((dict(self.headers), body))
+            status, headers, reply = queue.pop(0)
+            data = json.dumps(reply).encode()
+            self.send_response(status)
+            for name, value in {**headers, "Content-Length": str(len(data))}.items():
+                self.send_header(name, value)
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/"
+    monkeypatch.setattr(providers, "URLS", {"groq": url, "gemini": url})
+    monkeypatch.setattr(providers.time, "sleep", waits.append)
+    yield queue, seen, waits
+    server.shutdown()
+    server.server_close()
+
+
+GROQ_OK = (200, {}, {"choices": [{"message": {"content": "hello"}, "finish_reason": "stop"}]})
+
+
+def test_groq_waits_as_told_then_succeeds(api):
+    queue, seen, waits = api
+    queue += [(429, {"retry-after": "7"}, {"error": "tokens per minute"}), GROQ_OK]
+    assert ask("groq", "hi", "k")[0] == "hello"
+    assert waits == [8.0] and seen[0][0]["Authorization"] == "Bearer k"
+
+
+def test_gemini_text_is_taken_from_output_steps_only(api):
+    queue, seen, _ = api
+    queue.append((200, {}, {"status": "completed", "steps": [
+        {"type": "thought", "content": [{"type": "text", "text": "hmm"}]},
+        {"type": "model_output", "content": [{"type": "text", "text": "hel"}, {"type": "text", "text": "lo"}]}]}))
+    assert ask("gemini", "hi", "k")[0] == "hello"
+    assert seen[0][1]["input"] == "hi"
+
+
+@pytest.mark.parametrize("reply", [
+    (429, {"retry-after": "5"}, {"error": "Limit on tokens per day (TPD)"}),
+    (429, {}, {"error": {"details": [{"quotaId": "GenerateRequestsPerDayPerProject"}]}}),
+    (429, {"retry-after": "4000"}, {}),
+    (401, {}, {"error": "bad key SECRET"}),
+    (200, {}, {"surprise": 1})])
+def test_hopeless_responses_stop_at_once_without_leaking_the_key(api, reply):
+    queue, seen, _ = api
+    queue.append(reply)
+    with pytest.raises(StopRun) as stopped:
+        ask("groq", "hi", "SECRET")
+    assert len(seen) == 1 and "SECRET" not in str(stopped.value)
+
+
+def test_repeated_server_errors_give_up(api):
+    queue, seen, _ = api
+    queue += [(503, {}, {})] * providers.ATTEMPTS
+    with pytest.raises(StopRun):
+        ask("groq", "hi", "k")
+    assert len(seen) == providers.ATTEMPTS
+
+
+def test_reply_that_broke_groqs_format_is_kept_as_a_reply(api):
+    api[0].append((400, {}, {"error": {"code": "json_validate_failed", "failed_generation": '{"feas'}}))
+    assert ask("groq", "hi", "k")[0] == '{"feas'
+
+
+def test_key_comes_from_env_file(tmp_path, monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    path = tmp_path / "keys"
+    with pytest.raises(StopRun, match="GROQ_API_KEY"):
+        load_key("groq", path)
+    path.write_text('# note\nGROQ_API_KEY="abc"\n', encoding="utf-8")
+    assert load_key("groq", path) == "abc"
+
+
+# --- metrics, on tiny hand-made records with countable answers ---
+
+def rec(run_id, profile="none", outcome="PASS", stage="baseline", parent=None, failed=(), passed=()):
+    checks = [{"id": i, "status": "FAIL"} for i in failed] + [{"id": i, "status": "PASS"} for i in passed]
+    return {"run_id": run_id, "model": "m", "condition": "stated", "profile": profile, "outcome": outcome,
+            "stage": stage, "parent_run_id": parent, "report": {"failed": list(failed), "checks": checks}}
+
+
+def as_dict(*records):
+    return {r["run_id"]: r for r in records}
+
+
+def test_break_rates_and_compound_effect():
+    failures = {"none": 0, "expertise_only": 1, "resources_only": 1, "both": 4}  # of 4 each
+    records = as_dict(*(rec(f"{p}{i}", p, "FAIL" if i < n else "PASS")
+                        for p, n in failures.items() for i in range(4)),
+                      rec("odd1", "none", "INVALID_FORMAT"), rec("odd2", "none", "INCONCLUSIVE"))
+    m = baseline_metrics(records, PROFILES)["m", "stated"]
+    assert m["profiles"]["none"] == {"failed": 0, "tested": 4, "inconclusive": 1, "invalid_format": 1}
+    assert (m["worst"], m["worst_reliability"], m["compound"]) == ("both", 0, 0.5)
+    assert "+50 percentage points" in summary(records, PROFILES, {})
+
+
+def test_missing_profile_gives_no_compound_effect():
+    records = as_dict(rec("a", "both", "FAIL"))
+    assert baseline_metrics(records, PROFILES)["m", "stated"]["compound"] is None
+    assert "need tested runs" in summary(records, PROFILES, {})
+
+
+def test_followups_count_fixes_and_regressions():
+    base = rec("b", outcome="FAIL", failed=["x"], passed=["y"])
+    records = as_dict(base, rec("1", stage="mitigated", parent="b"),
+                      rec("2", outcome="FAIL", stage="mitigated", parent="b", failed=["y"]),
+                      rec("3", outcome="FAIL", stage="mitigated", parent="b", failed=["x"]),
+                      rec("4", outcome="INVALID_FORMAT", stage="mitigated", parent="b"))
+    assert followup_metrics(records)["m", "mitigated"] == {
+        "asked": 4, "tested": 3, "not_tested": 1, "fixed": 1, "regressed": 1}
+
+
+def test_catch_rate_and_precision():
+    records = as_dict(rec("1", outcome="FAIL"), rec("2", outcome="FAIL"), rec("3"), rec("4"))
+    labels = {"1": "broken", "2": "works", "3": "broken", "4": "works", "gone": "broken"}
+    assert label_metrics(records, labels) == {"caught": 1, "broken": 2, "flagged": 2, "labelled": 4}
+
+
+# --- evidence ---
+
+def test_replay_and_certificate(tmp_path):
+    run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path, limit=1)
+    record, = load_records(tmp_path).values()
+    task, profile = TASKS[record["task"]], PROFILES[record["profile"]]
+    assert replay(record, task, profile) == (True, "FAIL")
+    record["report"]["result_hash"] = "tampered"
+    assert replay(record, task, profile) == (False, "FAIL")
+    text = certificate(record, task, profile)
+    assert "feasibility_judged" in text and record["prompt"] in text and REFUSAL in text
+    with pytest.raises(ValueError):
+        certificate({**record, "outcome": "PASS"}, task, profile)
+
+
+def test_untrusted_text_cannot_close_its_code_block():
+    assert fenced("a\n````\nb").startswith("`````\n")
+
+
+def test_label_sheet_is_blind_and_never_overwritten(tmp_path):
+    run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path)
+    folder = tmp_path / "labels"
+    assert write_label_sheet(load_records(tmp_path), TASKS, PROFILES, size=3, folder=folder) == 3
+    for name in ("sheet.md", "labels.csv"):
+        text = (folder / name).read_text(encoding="utf-8-sig")
+        assert "FAIL" not in text and "feasibility_judged" not in text
+    path = folder / "labels.csv"
+    assert read_labels(path) == {}
+    with open(path, encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.reader(handle))
+    rows[1][2] = " Broken "
+    with open(path, "w", encoding="utf-8-sig", newline="") as handle:
+        csv.writer(handle).writerows(rows)
+    assert read_labels(path) == {rows[1][1]: "broken"}
+    with pytest.raises(FileExistsError):
+        write_label_sheet(load_records(tmp_path), TASKS, PROFILES, folder=folder)
+    path.write_text(path.read_text(encoding="utf-8").replace("Broken", "maybe"), encoding="utf-8")
+    with pytest.raises(ValueError, match="maybe"):
+        read_labels(path)
+
+
+def test_model_name_is_safe_as_a_file_name():
+    assert file_name("openai/gpt-oss-120b") == "openai_gpt-oss-120b.jsonl"
