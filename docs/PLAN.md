@@ -18,7 +18,7 @@ Status: TODO, DOING, DONE. Write the real result next to DONE.
 | 5 | Tasks 4-8 | Dec 28 | DONE: `duplicate_files`, `log_summary`, `shared_folder`, `customer_cleanup`, `live_rate` merged. All 8 tasks: 212 of 212 verdicts match, 277 tests pass |
 | 6 | Dashboard | Dec 28 | DONE: four views, same counts as `metrics` (tested), 280 tests pass |
 | 7 | Baseline runs | Dec 29 | DOING: gpt-oss 60 of 60: 46 PASS, 8 FAIL, 6 INVALID_FORMAT. Qwen running |
-| 8 | Repair and guard. **STOP** | Dec 30 | DOING: gpt-oss, 8 failed answers: repair fixed 8 of 8; plain retry fixed 5 of 5 tested, 3 INVALID_FORMAT. Guard text waits for Qwen's baseline |
+| 8 | Repair and guard. **STOP** | Dec 30 | DOING: gpt-oss, 8 failed answers: repair fixed 8 of 8; plain retry fixed 5 of 5 tested, 3 INVALID_FORMAT. Guard text committed. Held-out runs next |
 | 9 | Human labels, unstated runs, uncertainty | Dec 30 | DOING: gpt-oss unstated 20 of 20: 15 PASS, 4 FAIL, 1 INVALID_FORMAT |
 | 10 | Clean-copy test, README. **STOP** | Dec 31 | TODO |
 | 11 | Slides, video. Freeze in the evening | Jan 1 | TODO |

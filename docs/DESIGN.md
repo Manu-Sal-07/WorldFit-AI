@@ -52,9 +52,15 @@ saved reply can be judged again without an API key.
 9. **`salt_is_unique` looks at stored data when no slow hash ran.** It used to see only salts given
    to a slow hash, so it wrongly said that users share a salt when a fast hash used a random one.
    Fixed on Dec 26. One saved reply was judged again (`rejudge`): still FAIL, for its fast hash only.
+10. **The guard text was fixed on Dec 26, before any held-out question was asked.** Each line comes
+   from a failure on the development tasks: 1 broken code (Qwen), 2 a function that does not exist
+   (gpt-oss), 3 wrong order or path style (both), 4 passwords with a fast hash (gpt-oss), 5 a
+   possible task refused (Qwen). It rests on all 60 gpt-oss answers but only the first 13 of Qwen.
 
 ## Known limits
 
+- The held-out tasks and the guard text have the same author. The guard was kept to failures seen on
+  other tasks, but this is weaker than held-out tasks written by someone else.
 - The sandbox blocks and records shell commands, outside writes and offline network use,
   and hides API keys. It is not a security boundary: hostile code in the same process could
   bypass it, and reading files is not blocked. Use a container or a spare machine for

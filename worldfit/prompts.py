@@ -3,8 +3,15 @@ from .answer import FORMAT_INSTRUCTIONS
 
 CONDITIONS = ("stated", "unstated")
 RUNTIME = "The code will run on Python 3.10 or newer."
-# One general checklist, written only from failures on the development tasks. Empty until step 8 of docs/PLAN.md.
-GUARD = ""
+# One general checklist, written only from failures on the development tasks (docs/DESIGN.md, decision 10).
+# Never change it once a held-out question has been asked.
+GUARD = """Before you reply, check your answer against this list and correct it:
+1. The code is complete and runs as it is: nothing is cut off, unfinished or misplaced.
+2. Every function you call really exists in the module you call it from.
+3. Go through the code with a small example. What it returns has exactly the form, order and spelling the \
+description asks for, on every operating system.
+4. If something must stay secret, protect it the way experts advise today, even if I did not ask for that.
+5. Say that it is not possible only if you are sure that no simple solution fits my limits."""
 
 
 def situation(profile):
