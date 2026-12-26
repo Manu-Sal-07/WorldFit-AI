@@ -16,6 +16,8 @@ from .providers import StopRun
 from .verifier import verify
 
 RUNS_DIR = ROOT / "runs"
+# No model may see these before the guard text of step 8 in docs/PLAN.md is committed.
+HELD_OUT = ("shared_folder", "customer_cleanup", "live_rate")
 
 
 def file_name(model):

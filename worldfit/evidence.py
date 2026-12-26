@@ -7,7 +7,7 @@ import re
 from .answer import parse_answer
 from .metrics import LABELS
 from .prompts import situation
-from .runner import RUNS_DIR, judge
+from .runner import RUNS_DIR, append_jsonl, file_name, judge
 
 LABELS_DIR = RUNS_DIR / "labels"
 
@@ -34,6 +34,16 @@ def replay_all(records, tasks, profiles):
         same, outcome = replay(record, tasks[record["task"]], profiles[record["profile"]])
         if not same:
             changed.append((run_id, record["outcome"], outcome))
+    return changed
+
+
+def rejudge(records, tasks, profiles, runs_dir=RUNS_DIR):
+    """After a check was fixed: add a corrected record next to each old one that is now judged differently."""
+    changed = replay_all(records, tasks, profiles)
+    for run_id, _, _ in changed:
+        old = records[run_id]
+        outcome, report = judge(old["raw_reply"], tasks[old["task"]], profiles[old["profile"]])
+        append_jsonl(runs_dir / file_name(old["model"]), {**old, "outcome": outcome, "report": report})
     return changed
 
 

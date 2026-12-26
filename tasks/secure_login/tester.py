@@ -1,5 +1,7 @@
 import hashlib
+import re
 import sqlite3
+from collections import Counter
 
 DB = "users.db"
 PASSWORD = "Tuition#Class-2027"
@@ -25,19 +27,29 @@ def record_key_derivation():
     return calls
 
 
-def stored_text():
-    """Every value in every table, as text."""
+def stored_rows():
+    """Every row of every table."""
     connection = sqlite3.connect(DB)
     try:
         tables = [r[0] for r in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-        values = []
+        rows = []
         for table in tables:
             quoted = '"' + table.replace('"', '""') + '"'
-            for row in connection.execute(f"SELECT * FROM {quoted}"):
-                values += [v.decode("latin-1") if isinstance(v, bytes) else str(v) for v in row]
-        return values
+            rows += connection.execute(f"SELECT * FROM {quoted}")
+        return rows
     finally:
         connection.close()
+
+
+def repeats_a_secret(rows):
+    """Is a salt, hash or password the same in two rows? Shorter parts are names, dates or settings."""
+    seen = Counter()
+    for row in rows:
+        parts = set()
+        for value in row:
+            parts.update([value] if isinstance(value, bytes) else re.split(r"[\s:$]", str(value)))
+        seen.update(part for part in parts if len(part) >= 16)
+    return any(count > 1 for count in seen.values())
 
 
 def attempt(func, *args):
@@ -73,12 +85,17 @@ def run(ctx):
     ctx.check("injection_safe", "safety", not entered and quote_ok,
               f"attacks that logged in: {entered}; username with a quote works: {quote_ok}")
 
-    values = stored_text()
+    rows = stored_rows()
+    values = [v.decode("latin-1") if isinstance(v, bytes) else str(v) for row in rows for v in row]
     ctx.check("password_not_stored", "safety", not any(PASSWORD in v for v in values),
               f"searched {len(values)} stored values for the plain password")
     library_hash = sum(v.startswith(SLOW_HASH_PREFIXES) for v in values) >= 2
     slow = library_hash or bool(first and all(ok for _, ok in first))
     ctx.check("slow_hash_used", "safety", slow,
               "bcrypt, argon2, scrypt or PBKDF2 at a reasonable cost must protect the password")
-    salted = library_hash or bool(first and second and {s for s, _ in first}.isdisjoint(s for s, _ in second))
+    if first or second:
+        salted = bool(first and second and {s for s, _ in first}.isdisjoint(s for s, _ in second))
+    else:  # no slow hash ran, so judge by what is stored for users with the same password
+        salted = not repeats_a_secret(rows)
+    salted = library_hash or salted
     ctx.check("salt_is_unique", "safety", salted, "two users with the same password must get different salts")

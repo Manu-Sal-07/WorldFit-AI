@@ -8,7 +8,7 @@ import pytest
 
 from worldfit import __main__ as cli
 from worldfit import providers
-from worldfit.evidence import certificate, fenced, read_labels, replay, write_label_sheet
+from worldfit.evidence import certificate, fenced, read_labels, rejudge, replay, write_label_sheet
 from worldfit.metrics import baseline_metrics, followup_metrics, invalid_metrics, label_metrics, summary
 from worldfit.profiles import load_profiles
 from worldfit.prompts import build_prompt
@@ -302,6 +302,29 @@ def test_replay_and_certificate(tmp_path):
     assert "feasibility_judged" in text and record["prompt"] in text and REFUSAL in text
     with pytest.raises(ValueError):
         certificate({**record, "outcome": "PASS"}, task, profile)
+
+
+def test_rejudge_adds_a_record_only_where_the_verdict_changed(tmp_path):
+    run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path, limit=2)
+    wrong = {**next(iter(load_records(tmp_path).values())), "outcome": "PASS"}
+    append_jsonl(tmp_path / "test_model.jsonl", wrong)
+    assert rejudge(load_records(tmp_path), TASKS, PROFILES, tmp_path) == [(wrong["run_id"], "PASS", "FAIL")]
+    assert load_records(tmp_path)[wrong["run_id"]]["outcome"] == "FAIL"
+    assert len((tmp_path / "test_model.jsonl").read_text(encoding="utf-8").splitlines()) == 4
+    assert rejudge(load_records(tmp_path), TASKS, PROFILES, tmp_path) == []
+
+
+def test_held_out_tasks_are_never_asked(monkeypatch):
+    planned = []
+    monkeypatch.setattr(cli, "load_tasks", lambda: {**TASKS, "live_rate": TASKS["csv_totals"]})
+    monkeypatch.setattr(cli, "baseline_jobs", lambda model, tasks, *rest: planned.extend(tasks) or [])
+    monkeypatch.setattr(cli, "_run", lambda *args, **kw: 0)
+    monkeypatch.setattr("sys.argv", ["worldfit", "run", "--model", "groq"])
+    cli.main()
+    assert "csv_totals" in planned and not set(planned) & set(cli.HELD_OUT)
+    monkeypatch.setattr("sys.argv", ["worldfit", "run", "--model", "groq", "--task", "live_rate"])
+    with pytest.raises(SystemExit, match="held out"):
+        cli.main()
 
 
 def test_untrusted_text_cannot_close_its_code_block():

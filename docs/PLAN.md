@@ -15,7 +15,7 @@ Status: TODO, DOING, DONE. Write the real result next to DONE.
 | 2 | Prompts, providers, runner, metrics, certificate, replay, label sheet | Dec 26 | DONE for Groq. No Gemini reply received yet |
 | 3 | Clean up and fix review points | Dec 26 | DONE: 84 of 84 verdicts match, 140 tests pass on Windows |
 | 4 | First live calls. **STOP** | Dec 27 | DOING: Groq 12 of 12: 9 PASS, 2 FAIL, 1 INVALID_FORMAT, after 3 double-escaped replies were asked again (DESIGN, decision 8). Gemini 0 of 12: overloaded on Dec 26 (HTTP 503) |
-| 5 | Tasks 4-8 | Dec 28 | DOING: `duplicate_files` (24 of 24 verdicts match) and `log_summary` (20 of 20) merged |
+| 5 | Tasks 4-8 | Dec 28 | DOING: `duplicate_files` (24 of 24 verdicts match) , `log_summary` (20 of 20) and `shared_folder` (24 of 24) merged |
 | 6 | Dashboard | Dec 28 | TODO |
 | 7 | Baseline runs | Dec 29 | TODO |
 | 8 | Repair and guard. **STOP** | Dec 30 | TODO |
@@ -57,7 +57,8 @@ Build with `docs/TASK_GUIDE.md`, one at a time, each through the merge gate and 
 `invoice_page` and `folder_backup` are extras, only if step 10 is reached early.
 
 **Held-out tasks: `shared_folder`, `customer_cleanup`, `live_rate`.** Do not run any model on them
-until the guard text in step 8 is committed.
+until the guard text in step 8 is committed. `run` refuses them (`HELD_OUT` in `runner.py`); lift that
+in step 8, after that commit.
 
 ### 6. Dashboard
 

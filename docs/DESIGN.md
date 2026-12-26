@@ -46,6 +46,9 @@ saved reply can be judged again without an API key.
    slip is in our JSON format and says nothing about the solution. We count it and never repair it.
    Decided with the human on Dec 26 after 3 of the first 12 Groq replies did this, before any
    Gemini reply. It applies to both models. Those 3 calls were asked again; the old replies are kept.
+9. **`salt_is_unique` looks at stored data when no slow hash ran.** It used to see only salts given
+   to a slow hash, so it wrongly said that users share a salt when a fast hash used a random one.
+   Fixed on Dec 26. One saved reply was judged again (`rejudge`): still FAIL, for its fast hash only.
 
 ## Known limits
 

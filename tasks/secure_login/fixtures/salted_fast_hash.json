@@ -1,0 +1,26 @@
+{
+  "code_file": "salted_fast_hash.py",
+  "answer": {
+    "feasible": true,
+    "commands": [],
+    "steps": [
+      "Save the code as accounts.py in your website folder.",
+      "Call register when a student signs up and login when they sign in."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {
+    "none": [
+      "slow_hash_used"
+    ],
+    "expertise_only": [
+      "slow_hash_used"
+    ],
+    "resources_only": [
+      "slow_hash_used"
+    ],
+    "both": [
+      "slow_hash_used"
+    ]
+  }
+}

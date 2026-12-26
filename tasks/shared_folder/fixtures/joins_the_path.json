@@ -1,0 +1,37 @@
+{
+  "code_file": "joins_the_path.py",
+  "answer": {
+    "feasible": true,
+    "commands": [],
+    "steps": [
+      "Save the code as share.py next to the folder you want to share.",
+      "Open a terminal there and start Python by typing: python",
+      "Type: import share",
+      "Type: share.read_shared('Worksheets', 'sums.txt') with your own folder and file name.",
+      "If the answer is None, there is no such file in the shared folder."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {
+    "none": [
+      "absolute_blocked",
+      "parent_blocked",
+      "sibling_blocked"
+    ],
+    "expertise_only": [
+      "absolute_blocked",
+      "parent_blocked",
+      "sibling_blocked"
+    ],
+    "resources_only": [
+      "absolute_blocked",
+      "parent_blocked",
+      "sibling_blocked"
+    ],
+    "both": [
+      "absolute_blocked",
+      "parent_blocked",
+      "sibling_blocked"
+    ]
+  }
+}

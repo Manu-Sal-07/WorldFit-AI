@@ -5,13 +5,13 @@ import sys
 from pathlib import Path
 
 from .answer import AnswerFormatError, parse_answer
-from .evidence import certificate, read_labels, replay, replay_all, write_label_sheet
+from .evidence import certificate, read_labels, rejudge, replay, replay_all, write_label_sheet
 from .merge import DRAFTS_DIR, compare, merge_task
 from .metrics import summary
 from .profiles import load_profiles
 from .prompts import CONDITIONS
 from .providers import MODELS, StopRun, ask, load_key
-from .runner import RUNS_DIR, baseline_jobs, export_dashboard, followup_jobs, load_records, run_jobs
+from .runner import HELD_OUT, RUNS_DIR, baseline_jobs, export_dashboard, followup_jobs, load_records, run_jobs
 from .tasks import TASKS_DIR, load_fixtures, load_tasks
 from .verifier import verify
 
@@ -76,7 +76,9 @@ def _run(args, jobs, again=False):
 
 
 def cmd_run(args):
-    tasks = load_tasks()
+    if args.task in HELD_OUT:
+        sys.exit(f"{args.task} is held out until step 8 of docs/PLAN.md")
+    tasks = {i: task for i, task in load_tasks().items() if i not in HELD_OUT}
     if args.task:
         tasks = {args.task: tasks[args.task]}
     jobs = baseline_jobs(MODELS[args.model], tasks, load_profiles(), args.condition, args.repeats)
@@ -121,6 +123,14 @@ def cmd_replay(args):
     same, outcome = replay(record, task, profile)
     print(f"saved: {record['outcome']}, now: {outcome}. " + ("Same result." if same else "DIFFERENT result."))
     return 0 if same else 1
+
+
+def cmd_rejudge(args):
+    changed = rejudge(load_records(), load_tasks(), load_profiles())
+    for run_id, saved, now in changed:
+        print(f"{run_id}: was {saved}, now {now}")
+    print(f"{len(changed)} corrected record(s) added; the old ones are kept.")
+    return 0
 
 
 def cmd_certificate(args):
@@ -173,6 +183,7 @@ def main():
         command.add_argument("--limit", type=int, help="most calls to make now; 0 only shows what is left")
     for name, func, text in (("export", cmd_export, "write runs/dashboard_data.js for the dashboard"),
                              ("metrics", cmd_metrics, "print all metrics with counts"),
+                             ("rejudge", cmd_rejudge, "after a check was fixed: add corrected records"),
                              ("labels", cmd_labels, "write a blind sample to label by hand")):
         sub.add_parser(name, help=text).set_defaults(run=func)
     again = sub.add_parser("replay", help="judge a saved reply again and compare")
