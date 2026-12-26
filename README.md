@@ -34,6 +34,7 @@ Copy your own key into a file named `.env` in this folder, as `GROQ_API_KEY=...`
 | `python -m worldfit run --model groq --repeats 1` | Asks every question not asked yet. Safe to stop and repeat |
 | `python -m worldfit mitigate --model groq` | For each failure: asks again, and asks for a repair with the evidence |
 | `python -m worldfit metrics` | Prints all results with their counts |
+| `python -m worldfit export` | Updates the data of the dashboard, `dashboard/index.html` (open it by double-click) |
 | `python -m worldfit certificate <run id>` | Writes a readable proof of one failure |
 | `python -m worldfit replay --all` | Judges every saved reply again and lists differences. Needs no key |
 

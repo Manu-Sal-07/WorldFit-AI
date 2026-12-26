@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WorldFit AI: results</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>WorldFit AI</h1>
+  <p>Does an AI's answer still work for someone with less knowledge, memory, money or access?</p>
+</header>
+<p id="sample-banner" class="banner" hidden><strong>Sample data, not AI results.</strong>
+  These are hand-written answers used to test the verifier. They say nothing about any AI model.</p>
+<main id="main" hidden>
+  <section aria-labelledby="overview-title">
+    <h2 id="overview-title">Overview</h2>
+    <p class="note">Break rate = failed / tested. Replies that could not be read or could not be tested here
+      are left out of the rate and counted on the right. With few answers per row, one answer moves a rate a lot.</p>
+    <div id="overview"></div>
+  </section>
+  <section aria-labelledby="grid-title">
+    <h2 id="grid-title">Four situations side by side</h2>
+    <label class="filter">Model and prompt <select id="group"></select></label>
+    <div id="grid"></div>
+  </section>
+  <section aria-labelledby="change-title">
+    <h2 id="change-title">Before and after</h2>
+    <div id="change"></div>
+  </section>
+  <section aria-labelledby="detail-title">
+    <h2 id="detail-title">Answers that did not pass</h2>
+    <div class="filters" id="filters"></div>
+    <div class="split">
+      <ul id="list" aria-label="Answers"></ul>
+      <article id="detail" aria-live="polite"></article>
+    </div>
+  </section>
+</main>
+<p id="empty" class="banner" hidden>No data could be loaded.</p>
+<noscript><p class="banner">This page needs JavaScript. It makes no network requests.</p></noscript>
+<script src="../runs/dashboard_data.js"></script>
+<script src="stats.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
