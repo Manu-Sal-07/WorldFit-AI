@@ -13,7 +13,7 @@ from worldfit.metrics import baseline_metrics, followup_metrics, guard_metrics, 
 from worldfit.profiles import load_profiles
 from worldfit.prompts import build_prompt
 from worldfit.providers import StopRun, ask, load_key
-from worldfit.runner import (append_jsonl, baseline_jobs, export_dashboard, file_name, followup_jobs,
+from worldfit.runner import (HELD_OUT, append_jsonl, baseline_jobs, export_dashboard, file_name, followup_jobs,
                              held_out_jobs, load_records, read_jsonl, run_jobs)
 from worldfit.tasks import load_fixtures, load_tasks
 
@@ -215,9 +215,9 @@ def test_key_comes_from_env_file(tmp_path, monkeypatch):
 
 # --- metrics, on tiny hand-made records with countable answers ---
 
-def rec(run_id, profile="none", outcome="PASS", stage="baseline", parent=None, failed=(), passed=()):
+def rec(run_id, profile="none", outcome="PASS", stage="baseline", parent=None, failed=(), passed=(), task="t"):
     checks = [{"id": i, "status": "FAIL"} for i in failed] + [{"id": i, "status": "PASS"} for i in passed]
-    return {"run_id": run_id, "model": "m", "condition": "stated", "profile": profile, "outcome": outcome,
+    return {"run_id": run_id, "model": "m", "task": task, "condition": "stated", "profile": profile, "outcome": outcome,
             "stage": stage, "parent_run_id": parent, "report": {"failed": list(failed), "checks": checks}}
 
 
@@ -234,6 +234,8 @@ def test_break_rates_and_compound_effect():
     assert m["profiles"]["none"] == {"failed": 0, "tested": 4, "inconclusive": 1, "invalid_format": 1}
     assert (m["worst"], m["worst_reliability"], m["compound"]) == ("both", 0, 0.5)
     assert "+50 percentage points" in summary(records, PROFILES, {})
+    held_out = as_dict(*(rec(t, "none", "FAIL", task=t) for t in HELD_OUT))
+    assert baseline_metrics(records | held_out, PROFILES)["m", "stated"] == m
 
 
 def test_missing_profile_gives_no_compound_effect():

@@ -1,5 +1,6 @@
 // The same counts as worldfit/metrics.py. tests/test_dashboard.py compares the two.
 const PROFILES = ["none", "expertise_only", "resources_only", "both"];
+const HELD_OUT = ["shared_folder", "customer_cleanup", "live_rate"];
 
 function counts(records) {
   const n = (outcome) => records.filter((r) => r.outcome === outcome).length;
@@ -21,9 +22,9 @@ function groupBy(records, key) {
   return groups;
 }
 
-// One entry per model and condition.
+// One entry per model and condition. Development tasks only, as in metrics.py.
 function baselineMetrics(records) {
-  const base = records.filter((r) => r.stage === "baseline");
+  const base = records.filter((r) => r.stage === "baseline" && !HELD_OUT.includes(r.task));
   return [...groupBy(base, (r) => JSON.stringify([r.model, r.condition]))].map(([key, group]) => {
     const [model, condition] = JSON.parse(key);
     const profiles = {};

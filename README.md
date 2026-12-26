@@ -43,6 +43,6 @@ The models are `openai/gpt-oss-120b` (`gpt-oss`) and `qwen/qwen3.8-27b` (`qwen`)
 
 ## Status
 
-All eight tasks, the verifier and the experiment runner are built. The baseline runs of one of the
-two models are done and saved in `runs/`. **It is too early to draw conclusions.** See [docs/PLAN.md](docs/PLAN.md) for the plan and
+All eight tasks, the verifier and the experiment runner are built. The baseline runs of both
+models are done and saved in `runs/`. **It is too early to draw conclusions.** See [docs/PLAN.md](docs/PLAN.md) for the plan and
 [docs/DESIGN.md](docs/DESIGN.md) for the design and its known limits.

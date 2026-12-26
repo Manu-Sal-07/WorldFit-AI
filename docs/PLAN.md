@@ -17,8 +17,8 @@ Status: TODO, DOING, DONE. Write the real result next to DONE.
 | 4 | First live calls. **STOP** | Dec 27 | DONE. gpt-oss 12 of 12: 9 PASS, 2 FAIL, 1 INVALID_FORMAT, after 3 double-escaped replies were asked again (DESIGN, decision 8). Qwen replaced Gemini (DESIGN, decision 6); its request works |
 | 5 | Tasks 4-8 | Dec 28 | DONE: `duplicate_files`, `log_summary`, `shared_folder`, `customer_cleanup`, `live_rate` merged. All 8 tasks: 212 of 212 verdicts match, 277 tests pass |
 | 6 | Dashboard | Dec 28 | DONE: four views, same counts as `metrics` (tested), 280 tests pass |
-| 7 | Baseline runs | Dec 29 | DOING: gpt-oss 60 of 60: 46 PASS, 8 FAIL, 6 INVALID_FORMAT. Qwen running |
-| 8 | Repair and guard. **STOP** | Dec 30 | DOING: gpt-oss, 8 failed answers: repair fixed 8 of 8; plain retry fixed 5 of 5 tested, 3 INVALID_FORMAT. Guard text committed. Held-out runs next |
+| 7 | Baseline runs | Dec 29 | DONE: gpt-oss 60 of 60: 46 PASS, 8 FAIL, 6 INVALID_FORMAT. Qwen 60 of 60: 29 PASS, 31 FAIL (11 of them code that cannot be parsed, see limits in DESIGN) |
+| 8 | Repair and guard. **STOP** | Dec 30 | DOING: gpt-oss, 8 failed answers: repair fixed 8 of 8; plain retry fixed 5 of 5 tested, 3 INVALID_FORMAT. Guard text committed. Held-out runs started for both models |
 | 9 | Human labels, unstated runs, uncertainty | Dec 30 | DOING: gpt-oss unstated 20 of 20: 15 PASS, 4 FAIL, 1 INVALID_FORMAT |
 | 10 | Clean-copy test, README. **STOP** | Dec 31 | TODO |
 | 11 | Slides, video. Freeze in the evening | Jan 1 | TODO |

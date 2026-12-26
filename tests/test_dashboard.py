@@ -7,7 +7,7 @@ import pytest
 
 from worldfit.metrics import baseline_metrics, followup_metrics, guard_metrics
 from worldfit.profiles import ROOT, load_profiles
-from worldfit.runner import load_records
+from worldfit.runner import HELD_OUT, load_records
 
 DASHBOARD = ROOT / "dashboard"
 
@@ -24,9 +24,9 @@ def dashboard_numbers(records):
 
 def made_up_records():
     """Test input only: a failure, a fix, a new breakage and replies that could not be tested."""
-    def rec(run_id, profile, outcome, stage="baseline", parent=None, failed=(), passed=()):
+    def rec(run_id, profile, outcome, stage="baseline", parent=None, failed=(), passed=(), task="t"):
         checks = [{"id": i, "status": s} for ids, s in ((failed, "FAIL"), (passed, "PASS")) for i in ids]
-        return {"run_id": run_id, "model": "m", "condition": "stated", "profile": profile, "outcome": outcome,
+        return {"run_id": run_id, "model": "m", "task": task, "condition": "stated", "profile": profile, "outcome": outcome,
                 "stage": stage, "parent_run_id": parent, "report": {"failed": list(failed), "checks": checks}}
     rows = [rec("a", "none", "PASS"), rec("b", "expertise_only", "INVALID_FORMAT"), rec("c", "expertise_only", "PASS"),
             rec("d", "resources_only", "INCONCLUSIVE"), rec("e", "resources_only", "PASS"),
@@ -35,6 +35,7 @@ def made_up_records():
             rec("j", "both", "INVALID_FORMAT", "retry", "f"), rec("k", "both", "PASS", "guarded", "f"),
             rec("l", "both", "FAIL", "guarded", "g", failed=["x"]), rec("m", "none", "PASS", "guarded", "a"),
             rec("n", "none", "INVALID_FORMAT", "guarded", "b")]
+    rows += [rec(f"held-{t}", "none", "FAIL", task=t) for t in HELD_OUT]
     return {r["run_id"]: r for r in rows}
 
 

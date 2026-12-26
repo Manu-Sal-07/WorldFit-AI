@@ -56,9 +56,16 @@ saved reply can be judged again without an API key.
    from a failure on the development tasks: 1 broken code (Qwen), 2 a function that does not exist
    (gpt-oss), 3 wrong order or path style (both), 4 passwords with a fast hash (gpt-oss), 5 a
    possible task refused (Qwen). It rests on all 60 gpt-oss answers but only the first 13 of Qwen.
+11. **Baseline rates count the five development tasks only.** Held-out answers have their own line.
+   Until Dec 27 the plain held-out answers were added to the baseline as they came in, which mixed
+   different sets of tasks.
 
 ## Known limits
 
+- 11 of Qwen's 31 baseline failures are code that cannot be parsed, often with stray characters or
+  an early end. They count as FAIL: a user could not run them. But the cause may be our request
+  rather than the model: we use strict JSON and the default sampling settings for both models, and
+  Groq recommends other settings for Qwen. We have not tested this. None of gpt-oss's 8 failures is of this kind.
 - The held-out tasks and the guard text have the same author. The guard was kept to failures seen on
   other tasks, but this is weaker than held-out tasks written by someone else.
 - The sandbox blocks and records shell commands, outside writes and offline network use,

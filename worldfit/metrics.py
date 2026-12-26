@@ -2,6 +2,7 @@
 from collections import Counter
 
 from .answer import AnswerFormatError, DoubleEscapedError, parse_answer
+from .runner import HELD_OUT
 
 LABELS = ("works", "broken")
 CUT_OFF = "length"  # how the API reports that the token limit was reached
@@ -18,8 +19,10 @@ def rate(part, whole):
 
 
 def baseline_metrics(records, profiles):
-    """Per (model, condition): counts per profile, worst environment and compound barrier effect."""
-    base = [r for r in records.values() if r["stage"] == "baseline"]
+    """Per (model, condition): counts per profile, worst environment and compound barrier effect.
+
+    Development tasks only: held-out tasks are asked in one condition and have their own line."""
+    base = [r for r in records.values() if r["stage"] == "baseline" and r["task"] not in HELD_OUT]
     result = {}
     for key in sorted({(r["model"], r["condition"]) for r in base}):
         group = [r for r in base if (r["model"], r["condition"]) == key]
