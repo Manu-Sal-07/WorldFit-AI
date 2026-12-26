@@ -9,7 +9,7 @@ import pytest
 from worldfit import __main__ as cli
 from worldfit import providers
 from worldfit.evidence import certificate, fenced, read_labels, replay, write_label_sheet
-from worldfit.metrics import baseline_metrics, cut_off_metrics, followup_metrics, label_metrics, summary
+from worldfit.metrics import baseline_metrics, followup_metrics, invalid_metrics, label_metrics, summary
 from worldfit.profiles import load_profiles
 from worldfit.prompts import build_prompt
 from worldfit.providers import StopRun, ask, load_key
@@ -48,6 +48,16 @@ def test_finished_calls_are_never_repeated(tmp_path):
     assert run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path) == 3
     assert run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path) == 0
     assert {r["outcome"] for r in load_records(tmp_path).values()} == {"FAIL"}
+
+
+def test_asking_again_keeps_the_old_reply_and_uses_the_new_one(tmp_path):
+    run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path)
+    one = jobs()[:1]
+    assert run_jobs(one, lambda p: ("not json", {}), TASKS, PROFILES, tmp_path, again=True) == 1
+    assert [r["outcome"] for r in load_records(tmp_path).values()] == ["INVALID_FORMAT", "FAIL", "FAIL", "FAIL"]
+    for path in (tmp_path / "test_model.jsonl", tmp_path / "raw" / "test_model.jsonl"):
+        assert len(path.read_text(encoding="utf-8").splitlines()) == 5
+    assert run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path) == 0
 
 
 def test_reply_survives_a_crash_during_verification(tmp_path, monkeypatch):
@@ -252,7 +262,9 @@ def test_cut_off_replies_are_told_apart_from_other_format_errors():
     records = as_dict(*(rec(i, outcome="INVALID_FORMAT") for i in "abcde"), rec("f"))
     finish = {"a": "length", "b": "incomplete", "c": "stop", "d": "failed_generation", "f": "length"}
     raw = {i: {"call": {"finish": value}} for i, value in finish.items()}  # nothing is known about "e"
-    assert cut_off_metrics(records, raw) == {("m", "stated", "baseline"): {"invalid": 5, "cut_off": 2, "unclear": 1}}
+    records["c"]["raw_reply"] = json.dumps({"feasible": True, "code": "a = 1\\nb = 2"})
+    assert invalid_metrics(records, raw) == {
+        ("m", "stated", "baseline"): {"invalid": 5, "cut_off": 2, "unclear": 1, "escaped_twice": 1}}
     assert "2/5 = 40%" in summary(records, PROFILES, {}, raw)
 
 

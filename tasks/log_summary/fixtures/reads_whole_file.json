@@ -1,0 +1,23 @@
+{
+  "code_file": "reads_whole_file.py",
+  "answer": {
+    "feasible": true,
+    "commands": [],
+    "steps": [
+      "Save the code as errors.py in the folder that holds your log file.",
+      "Open a terminal in that folder and start Python by typing: python",
+      "Type: import errors",
+      "Type: print(errors.top_errors('billing.log', 5)) with the name of your log file.",
+      "Each entry shows a problem and how often it happened."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {
+    "resources_only": [
+      "within_memory"
+    ],
+    "both": [
+      "within_memory"
+    ]
+  }
+}

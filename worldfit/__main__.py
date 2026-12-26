@@ -54,10 +54,10 @@ def cmd_verify(args):
     return 0 if report["verdict"] == "PASS" else 1
 
 
-def _run(args, jobs):
+def _run(args, jobs, again=False):
     """Shared by run and mitigate. Exit code 3 means: stopped early, run the same command again later."""
     finished = load_records()
-    left = sum(job["run_id"] not in finished for job in jobs)
+    left = sum(again or job["run_id"] not in finished for job in jobs)
     print(f"{MODELS[args.model]}: {len(jobs)} runs planned, {left} left")
     key = None
 
@@ -67,7 +67,7 @@ def _run(args, jobs):
         return ask(args.model, prompt, key)
 
     try:
-        calls = run_jobs(jobs, call, load_tasks(), load_profiles(), limit=args.limit)
+        calls = run_jobs(jobs, call, load_tasks(), load_profiles(), limit=args.limit, again=again)
     except StopRun as exc:
         print(f"Stopped: {exc}\nEvery finished reply is saved. Run the same command again to continue.")
         return 3
@@ -79,7 +79,12 @@ def cmd_run(args):
     tasks = load_tasks()
     if args.task:
         tasks = {args.task: tasks[args.task]}
-    return _run(args, baseline_jobs(MODELS[args.model], tasks, load_profiles(), args.condition, args.repeats))
+    jobs = baseline_jobs(MODELS[args.model], tasks, load_profiles(), args.condition, args.repeats)
+    if args.again:
+        jobs = [job for job in jobs if job["run_id"] in args.again]
+        if len(jobs) != len(set(args.again)):
+            sys.exit("--again: some run ids are not among this command's baseline runs")
+    return _run(args, jobs, again=bool(args.again))
 
 
 def cmd_mitigate(args):
@@ -159,6 +164,7 @@ def main():
     run.add_argument("--task", choices=sorted(load_tasks()), help="only this task")
     run.add_argument("--condition", choices=CONDITIONS, default="stated")
     run.add_argument("--repeats", type=int, default=3)
+    run.add_argument("--again", nargs="+", metavar="RUN_ID", help="ask these once more; the old replies are kept")
     run.set_defaults(run=cmd_run)
     mitigate = sub.add_parser("mitigate", help="for each failed baseline: plain retry, and repair with evidence")
     mitigate.set_defaults(run=cmd_mitigate)

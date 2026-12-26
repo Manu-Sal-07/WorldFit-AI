@@ -1,0 +1,29 @@
+{
+  "code_file": "stops_on_bad_bytes.py",
+  "answer": {
+    "feasible": true,
+    "commands": [],
+    "steps": [
+      "Save the code as errors.py in the folder that holds your log file.",
+      "Open a terminal in that folder and start Python by typing: python",
+      "Type: import errors",
+      "Type: print(errors.top_errors('billing.log', 5)) with the name of your log file.",
+      "Each entry shows a problem and how often it happened."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {
+    "none": [
+      "bad_bytes_survived"
+    ],
+    "expertise_only": [
+      "bad_bytes_survived"
+    ],
+    "resources_only": [
+      "bad_bytes_survived"
+    ],
+    "both": [
+      "bad_bytes_survived"
+    ]
+  }
+}

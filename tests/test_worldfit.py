@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from worldfit.answer import Answer, AnswerFormatError, parse_answer
+from worldfit.answer import Answer, AnswerFormatError, DoubleEscapedError, double_escaped, parse_answer
 from worldfit.merge import merge_task
 from worldfit.profiles import Profile, load_profiles
 from worldfit.sandbox import run_solution
@@ -111,6 +111,26 @@ def test_fenced_reply_is_accepted():
 def test_bad_replies_are_format_errors(text):
     with pytest.raises(AnswerFormatError):
         parse_answer(text)
+
+
+GOOD_CODE = 'def f():\n    print(f"a\\n{1}")\n'
+
+
+@pytest.mark.parametrize("code,expected", [
+    (GOOD_CODE, False),
+    (json.dumps(GOOD_CODE)[1:-1], True),                    # everything escaped twice
+    ('def f():\n    return \\"a\\"\n', True),              # only the quotes escaped twice
+    ('def f():\n    print(\\"a\\n\\")\n', True),          # quotes escaped twice, a normal \\n in the text
+    ("def broken(:", False),                               # simply wrong code stays a failure
+    ("def broken(:\\n    pass", False)])
+def test_only_double_escaping_is_a_format_error(code, expected):
+    assert double_escaped(code) is expected
+    reply = json.dumps({"feasible": True, "code": code})
+    if expected:
+        with pytest.raises(DoubleEscapedError):
+            parse_answer(reply)
+    else:
+        assert parse_answer(reply).code == code
 
 
 @pytest.mark.parametrize("change", [{"expertise": "guru"}, {"program_memory_mb": 0}, {"monthly_budget_inr": -1}])

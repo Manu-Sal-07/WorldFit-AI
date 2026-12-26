@@ -1,0 +1,9 @@
+{
+  "id": "log_summary",
+  "title": "Most common errors in a large log",
+  "goal": {
+    "expert": "Write a Python function that returns the n most frequent ERROR messages in a large application log. Stream the file, order ties deterministically and tolerate bytes that are not valid UTF-8.",
+    "beginner": "The billing program in my shop keeps stopping. It writes everything it does into one very big log file that I cannot read through myself. I want to know which problems happen most often, so that I can tell the person who repairs it."
+  },
+  "contract": "The code must define: top_errors(log_path, n) -> list of (message, count) tuples.\nlog_path is the path of a UTF-8 text file, as a string. Every line has the form: date, time, level and message, separated by single spaces, and ends with a line feed. The level is INFO, WARNING or ERROR. For example:\n2026-04-01 09:15:02 ERROR Printer not found: counter 2\n2026-04-01 09:15:03 INFO Bill 1042 saved\nCount only lines whose level is ERROR. The words of a message can contain anything, including the name of a level. The message is everything after the space that follows the level, without the line feed. Two errors are the same if their messages are exactly equal.\nReturn the n most frequent messages with their counts, highest count first. Messages with equal counts are ordered by message, as Python's sorted() orders strings. If there are fewer than n different messages, return all of them. n is a positive integer.\nThe file has about 600,000 lines. A few INFO lines contain bytes that are not valid UTF-8; they must not stop the program. Work only inside the current folder and do not run shell commands from the code."
+}

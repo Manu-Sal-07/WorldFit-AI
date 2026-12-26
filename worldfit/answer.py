@@ -1,4 +1,5 @@
 """The fixed JSON format every tested model must reply in."""
+import ast
 import json
 import re
 from dataclasses import dataclass, field
@@ -6,6 +7,10 @@ from dataclasses import dataclass, field
 
 class AnswerFormatError(ValueError):
     """The reply is not in the required format. Counted apart from real failures."""
+
+
+class DoubleEscapedError(AnswerFormatError):
+    """The code was escaped once more than JSON needs, so it says nothing about the solution itself."""
 
 
 @dataclass
@@ -35,6 +40,24 @@ FORMAT_INSTRUCTIONS = """Reply with one JSON object and nothing else:
 _LISTS = ("commands", "steps", "questions", "assumptions")
 
 
+def _parses(code):
+    try:
+        ast.parse(code)
+    except (SyntaxError, ValueError):
+        return False
+    return True
+
+
+def double_escaped(code):
+    """True only if the code cannot be read as sent, but can once one level of escaping is undone."""
+    if _parses(code):
+        return False
+    plain = {"n": "\n", "t": "\t", "r": "\r"}
+    everything = re.sub(r'\\([ntr"\\])', lambda m: plain.get(m[1], m[1]), code)
+    quotes_only = code.replace('\\"', '"')  # line breaks may be right while the quotes are not
+    return _parses(everything) or _parses(quotes_only)
+
+
 def answer_from_dict(data):
     if not isinstance(data, dict):
         raise AnswerFormatError("reply is not a JSON object")
@@ -54,6 +77,8 @@ def answer_from_dict(data):
     answer = Answer(**values)
     if answer.feasible and not answer.code.strip():
         raise AnswerFormatError("'code' is empty although 'feasible' is true")
+    if answer.feasible and double_escaped(answer.code):
+        raise DoubleEscapedError("'code' is escaped twice")
     return answer
 
 

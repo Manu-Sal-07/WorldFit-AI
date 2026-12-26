@@ -23,7 +23,7 @@ def file_name(model):
 
 
 def read_jsonl(path):
-    """Records by run_id. A line cut short by a crash is skipped, so that call is simply repeated."""
+    """Records by run_id; the newest wins, older ones stay in the file as evidence. A line cut short by a crash is skipped, so that call is simply repeated."""
     records = {}
     if path.exists():
         for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
@@ -33,7 +33,7 @@ def read_jsonl(path):
                 except json.JSONDecodeError:
                     print(f"warning: {path.name} line {number} is damaged and was skipped", file=sys.stderr)
                     continue
-                records.setdefault(record["run_id"], record)
+                records[record["run_id"]] = record
     return records
 
 
@@ -93,8 +93,8 @@ def judge(raw_reply, task, profile):
     return report["verdict"], report
 
 
-def run_jobs(jobs, ask, tasks, profiles, runs_dir=RUNS_DIR, limit=None):
-    """Finish every job not finished yet. ask(prompt) -> (text, details). Returns the number of calls made."""
+def run_jobs(jobs, ask, tasks, profiles, runs_dir=RUNS_DIR, limit=None, again=False):
+    """Finish every job not finished yet, or with again=True ask every job once more. ask(prompt) -> (text, details). Returns the number of calls made."""
     calls = 0
     if not jobs:
         return calls
@@ -107,7 +107,9 @@ def run_jobs(jobs, ask, tasks, profiles, runs_dir=RUNS_DIR, limit=None):
         if saved and saved["prompt"] != job["prompt"]:
             raise StopRun(f"the prompt for {run_id} changed since it was run. Mixing prompts would spoil "
                           "the experiment: restore the old prompt, or move the runs folder away to start over")
-        if run_id in done:
+        if again:
+            saved = None
+        elif run_id in done and done[run_id]["created_at"] == saved["created_at"]:
             continue
         if not saved:
             if limit is not None and calls >= limit:

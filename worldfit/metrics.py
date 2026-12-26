@@ -1,6 +1,8 @@
 """Counts and rates from run records. INCONCLUSIVE and INVALID_FORMAT never enter a rate."""
 from collections import Counter
 
+from .answer import AnswerFormatError, DoubleEscapedError, parse_answer
+
 LABELS = ("works", "broken")
 CUT_OFF = ("length", "incomplete")  # how Groq and Gemini report that the token limit was reached
 
@@ -53,17 +55,28 @@ def followup_metrics(records):
     return result
 
 
-def cut_off_metrics(records, raw):
-    """Per (model, condition, stage): INVALID_FORMAT replies, and how many of them our token limit cut off."""
+def _escaped_twice(raw_reply):
+    try:
+        parse_answer(raw_reply or "")
+    except DoubleEscapedError:
+        return True
+    except AnswerFormatError:
+        pass
+    return False
+
+
+def invalid_metrics(records, raw):
+    """Per (model, condition, stage): INVALID_FORMAT replies and what is known about their cause."""
     result = {}
     for run_id, r in records.items():
         if r["outcome"] == "INVALID_FORMAT":
             finish = raw.get(run_id, {}).get("call", {}).get("finish")
             row = result.setdefault((r["model"], r["condition"], r["stage"]),
-                                    {"invalid": 0, "cut_off": 0, "unclear": 0})
+                                    {"invalid": 0, "cut_off": 0, "unclear": 0, "escaped_twice": 0})
             row["invalid"] += 1
             row["cut_off"] += finish in CUT_OFF
             row["unclear"] += finish == "failed_generation"
+            row["escaped_twice"] += _escaped_twice(r.get("raw_reply"))
     return result
 
 
@@ -96,9 +109,10 @@ def summary(records, profiles, labels, raw=None):
     for (model, stage), row in sorted(followup_metrics(records).items()):
         lines.append(f"\n{model}, {stage}: fixed {share(row['fixed'], row['tested'])}, broke something new "
                      f"{share(row['regressed'], row['tested'])}, not tested {row['not_tested']} of {row['asked']}")
-    for (model, condition, stage), row in sorted(cut_off_metrics(records, raw or {}).items()):
+    for (model, condition, stage), row in sorted(invalid_metrics(records, raw or {}).items()):
         lines.append(f"\n{model}, {stage}, situation {condition}: invalid replies cut off by our token limit "
-                     f"{share(row['cut_off'], row['invalid'])}, rejected by the API with unclear cause {row['unclear']}")
+                     f"{share(row['cut_off'], row['invalid'])}, rejected by the API with unclear cause {row['unclear']}, "
+                     f"code escaped twice {row['escaped_twice']}")
     if labels:
         m = label_metrics(records, labels)
         lines.append(f"\nAgainst {m['labelled']} human labels: catch rate {share(m['caught'], m['broken'])}, "

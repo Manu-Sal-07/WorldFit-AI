@@ -41,6 +41,11 @@ saved reply can be judged again without an API key.
    INVALID_FORMAT, never a FAIL, and `metrics` counts it separately.
 7. **Every stated prompt names every limit the verifier enforces.** In the `unstated` condition
    none is named, so those results are shown separately.
+8. **Code escaped twice is INVALID_FORMAT, not FAIL.** Some replies hold `\\n` where a line break
+   belongs. If the code cannot be read as sent, but can once one level of escaping is undone, the
+   slip is in our JSON format and says nothing about the solution. We count it and never repair it.
+   Decided with the human on Dec 26 after 3 of the first 12 Groq replies did this, before any
+   Gemini reply. It applies to both models. Those 3 calls were asked again; the old replies are kept.
 
 ## Known limits
 
