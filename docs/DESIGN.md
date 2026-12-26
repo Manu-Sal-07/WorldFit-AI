@@ -2,9 +2,10 @@
 
 ## Flow
 
-goal + profile -> prompt -> AI model -> JSON answer -> verifier -> report with hash
+goal + profile -> prompt -> AI model -> JSON answer -> verifier -> report with hash -> `runs/`
 
-The prompt and model steps arrive in Phase 2.
+Each reply is saved before it is judged, so a stopped run resumes without asking again and any
+saved reply can be judged again without an API key.
 
 ## Files
 
@@ -16,6 +17,13 @@ The prompt and model steps arrive in Phase 2.
 | `tasks/<id>/fixtures/` | Hand-written answers with known verdicts |
 | `worldfit/verifier.py` | Turns an answer into checks and a verdict |
 | `worldfit/sandbox.py`, `_child.py` | Run the AI's code in a separate process |
+| `worldfit/merge.py` | Lets a draft task into `tasks/` only if its known answers match |
+| `worldfit/prompts.py` | Builds the prompt, with or without the user's situation, and the repair prompt |
+| `worldfit/providers.py` | Calls Groq and Gemini, and waits or stops at their limits |
+| `worldfit/runner.py` | Asks, saves and judges; writes the dashboard data |
+| `worldfit/metrics.py` | Counts, break rates, compound effect, repairs, agreement with human labels |
+| `worldfit/evidence.py` | Failure certificates, replay and the blind label sheet |
+| `runs/` | Every saved reply and record, described in `RUN_FORMAT.md` |
 
 ## Decisions
 
@@ -28,6 +36,11 @@ The prompt and model steps arrive in Phase 2.
    INVALID_FORMAT (reply could not be read). Only FAIL counts as an AI failure.
 4. **Memory is measured with tracemalloc**, which behaves alike on Windows and Linux.
 5. **The result hash covers check outcomes only.** Exact memory use varies by machine.
+6. **The two models have different output limits** (Groq 5,500 tokens, Gemini 16,000), because
+   Groq's per-minute limit covers prompt and reply together. A reply cut off there is
+   INVALID_FORMAT, never a FAIL, and `metrics` counts it separately.
+7. **Every stated prompt names every limit the verifier enforces.** In the `unstated` condition
+   none is named, so those results are shown separately.
 
 ## Known limits
 
@@ -38,6 +51,8 @@ The prompt and model steps arrive in Phase 2.
 - tracemalloc sees memory allocated through Python, not all memory used by C libraries.
 - Cost is the model's own figure. A model that understates cost is not caught yet.
 - Admin and download needs are found by matching known command patterns.
+- Groq does not document how it reports a reply cut off in strict JSON mode. When it rejects the
+  model's output, `metrics` calls the cause unclear and Groq's message is kept in `runs/raw/`.
 - For beginners we check only that steps are given, not that they are clear.
 - `64 MB` is the memory allowed for the program, not the RAM of the whole device.
 - Slow-hash minimums are lenient (PBKDF2 100,000 rounds; scrypt N=16384), so a pass does

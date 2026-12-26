@@ -24,8 +24,23 @@ python -m worldfit verify --task csv_totals --profile both reply.json
 
 Run the full test suite with `pip install pytest`, then `python -m pytest`.
 
+## Test a model
+
+Copy your own key into a file named `.env` in this folder, as `GROQ_API_KEY=...` or
+`GEMINI_API_KEY=...`. Never commit or share that file. Then:
+
+| Command | What it does |
+|---|---|
+| `python -m worldfit run --model groq --repeats 1` | Asks every question not asked yet. Safe to stop and repeat |
+| `python -m worldfit mitigate --model groq` | For each failure: asks again, and asks for a repair with the evidence |
+| `python -m worldfit metrics` | Prints all results with their counts |
+| `python -m worldfit certificate <run id>` | Writes a readable proof of one failure |
+| `python -m worldfit replay --all` | Judges every saved reply again and lists differences. Needs no key |
+
+The models are `openai/gpt-oss-120b` on Groq (`groq`) and `gemini-3.8-flash` (`gemini`).
+
 ## Status
 
-Phase 1 is done: profiles, two tasks and the verifier. No AI model has been tested yet,
-so there are no results to report. See [docs/PLAN.md](docs/PLAN.md) and
-[docs/DESIGN.md](docs/DESIGN.md).
+Three tasks, the verifier and the experiment runner are built. **No AI model has been tested
+yet, so there are no results to report.** See [docs/PLAN.md](docs/PLAN.md) for the plan and
+[docs/DESIGN.md](docs/DESIGN.md) for the design and its known limits.

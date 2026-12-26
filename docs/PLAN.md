@@ -13,7 +13,7 @@ Status: TODO, DOING, DONE. Write the real result next to DONE.
 |---|---|---|---|
 | 1 | Verifier, sandbox, profiles, tasks 1-3, merge gate | Dec 26 | DONE |
 | 2 | Prompts, providers, runner, metrics, certificate, replay, label sheet | Dec 26 | Code written, no live call yet |
-| 3 | Clean up and fix review points | Dec 26 | TODO |
+| 3 | Clean up and fix review points | Dec 26 | DONE: 84 of 84 verdicts match, 140 tests pass on Windows |
 | 4 | First live calls. **STOP** | Dec 27 | TODO |
 | 5 | Tasks 4-8 | Dec 28 | TODO |
 | 6 | Dashboard | Dec 28 | TODO |

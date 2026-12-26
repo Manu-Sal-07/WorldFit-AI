@@ -96,10 +96,11 @@ def _ask_groq(prompt, key):
     except RequestRejected as exc:
         # Groq answers 400 when the model's own output broke the format. That is a reply, not an outage.
         try:
-            failed = json.loads(exc.body)["error"]["failed_generation"]
+            error = json.loads(exc.body)["error"]
+            failed = error["failed_generation"]
         except (ValueError, KeyError, TypeError):
             raise exc from None
-        return failed or "", {"finish": "failed_generation"}
+        return failed or "", {"finish": "failed_generation", "error": error.get("message")}
     choice = data["choices"][0]
     return choice["message"].get("content") or "", {"finish": choice.get("finish_reason"), "usage": data.get("usage")}
 

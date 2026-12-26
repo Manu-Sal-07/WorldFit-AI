@@ -28,7 +28,7 @@ def run(ctx):
         return type(actual) is int and actual == expected
 
     def unknown(db):
-        return count(db, "Rice", 0) and has_tables(db)
+        return count(db, "Rice", 0)
 
     def deliveries(db):
         first = solution.receive(db, "Rice", 7)

@@ -6,9 +6,10 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
+from worldfit import __main__ as cli
 from worldfit import providers
 from worldfit.evidence import certificate, fenced, read_labels, replay, write_label_sheet
-from worldfit.metrics import baseline_metrics, followup_metrics, label_metrics, summary
+from worldfit.metrics import baseline_metrics, cut_off_metrics, followup_metrics, label_metrics, summary
 from worldfit.profiles import load_profiles
 from worldfit.prompts import build_prompt
 from worldfit.providers import StopRun, ask, load_key
@@ -188,6 +189,11 @@ def test_reply_that_broke_groqs_format_is_kept_as_a_reply(api):
     assert ask("groq", "hi", "k")[0] == '{"feas'
 
 
+def test_groqs_reason_for_rejecting_a_format_is_saved(api):
+    api[0].append((400, {}, {"error": {"message": "some reason", "failed_generation": "{"}}))
+    assert ask("groq", "hi", "k")[1] == {"finish": "failed_generation", "error": "some reason"}
+
+
 def test_key_comes_from_env_file(tmp_path, monkeypatch):
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     path = tmp_path / "keys"
@@ -242,7 +248,36 @@ def test_catch_rate_and_precision():
     assert label_metrics(records, labels) == {"caught": 1, "broken": 2, "flagged": 2, "labelled": 4}
 
 
+def test_cut_off_replies_are_told_apart_from_other_format_errors():
+    records = as_dict(*(rec(i, outcome="INVALID_FORMAT") for i in "abcde"), rec("f"))
+    finish = {"a": "length", "b": "incomplete", "c": "stop", "d": "failed_generation", "f": "length"}
+    raw = {i: {"call": {"finish": value}} for i, value in finish.items()}  # nothing is known about "e"
+    assert cut_off_metrics(records, raw) == {("m", "stated", "baseline"): {"invalid": 5, "cut_off": 2, "unclear": 1}}
+    assert "2/5 = 40%" in summary(records, PROFILES, {}, raw)
+
+
 # --- evidence ---
+
+def test_replay_all_lists_only_differences(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "load_records", lambda: load_records(tmp_path))
+    monkeypatch.setattr("sys.argv", ["worldfit", "replay", "--all"])
+    run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path, limit=2)
+    assert cli.main() == 0
+    assert "2 of 2 saved replies" in capsys.readouterr().out
+    changed = {**next(iter(load_records(tmp_path).values())), "run_id": "changed", "outcome": "PASS"}
+    append_jsonl(tmp_path / "test_model.jsonl", changed)
+    assert cli.main() == 1
+    out = capsys.readouterr().out
+    assert "changed: saved PASS, now FAIL" in out and "2 of 3 saved replies" in out
+
+
+@pytest.mark.parametrize("extra", [[], ["some-id", "--all"]])
+def test_replay_needs_one_id_or_all(monkeypatch, extra):
+    monkeypatch.setattr("sys.argv", ["worldfit", "replay", *extra])
+    with pytest.raises(SystemExit) as stopped:
+        cli.main()
+    assert stopped.value.code == 2
+
 
 def test_replay_and_certificate(tmp_path):
     run_jobs(jobs(), refuse, TASKS, PROFILES, tmp_path, limit=1)

@@ -20,7 +20,8 @@ This is the agreement between the runner and the dashboard. Change both together
 | `outcome` | `PASS`, `FAIL`, `INCONCLUSIVE` or `INVALID_FORMAT` |
 | `report` | Full verifier report, or `null` when the reply could not be read |
 
-The runner stores one record per line in `runs/*.jsonl`. The dashboard loads a script file that
+The runner stores one record per line in `runs/*.jsonl`. `runs/raw/` holds each reply as it
+arrived, plus `call`: why the model stopped (`finish`) and the tokens used. The dashboard loads a script file that
 sets `window.WORLDFIT_RUNS` to a list of records, so it opens without a server.
 
 `dashboard/sample_data.js` holds real verifier output on hand-written answers. Use it to build

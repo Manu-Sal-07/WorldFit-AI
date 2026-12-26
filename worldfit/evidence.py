@@ -27,6 +27,16 @@ def replay(record, task, profile):
     return same, outcome
 
 
+def replay_all(records, tasks, profiles):
+    """Every saved reply that is judged differently now, as (run_id, saved outcome, new outcome)."""
+    changed = []
+    for run_id, record in records.items():
+        same, outcome = replay(record, tasks[record["task"]], profiles[record["profile"]])
+        if not same:
+            changed.append((run_id, record["outcome"], outcome))
+    return changed
+
+
 def certificate(record, task, profile):
     if record["outcome"] != "FAIL":
         raise ValueError(f"{record['run_id']} is {record['outcome']}; only a FAIL gets a certificate")

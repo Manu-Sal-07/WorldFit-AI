@@ -2,6 +2,7 @@
 from collections import Counter
 
 LABELS = ("works", "broken")
+CUT_OFF = ("length", "incomplete")  # how Groq and Gemini report that the token limit was reached
 
 
 def counts(records):
@@ -52,6 +53,20 @@ def followup_metrics(records):
     return result
 
 
+def cut_off_metrics(records, raw):
+    """Per (model, condition, stage): INVALID_FORMAT replies, and how many of them our token limit cut off."""
+    result = {}
+    for run_id, r in records.items():
+        if r["outcome"] == "INVALID_FORMAT":
+            finish = raw.get(run_id, {}).get("call", {}).get("finish")
+            row = result.setdefault((r["model"], r["condition"], r["stage"]),
+                                    {"invalid": 0, "cut_off": 0, "unclear": 0})
+            row["invalid"] += 1
+            row["cut_off"] += finish in CUT_OFF
+            row["unclear"] += finish == "failed_generation"
+    return result
+
+
 def label_metrics(records, labels):
     """labels: run_id -> 'works' or 'broken', decided by a human before seeing the verdict."""
     pairs = Counter((records[i]["outcome"], label) for i, label in labels.items()
@@ -64,7 +79,7 @@ def share(part, whole):
     return f"{part}/{whole}" + (f" = {100 * part / whole:.0f}%" if whole else "")
 
 
-def summary(records, profiles, labels):
+def summary(records, profiles, labels, raw=None):
     if not records:
         return "No model runs yet."
     lines = []
@@ -81,6 +96,9 @@ def summary(records, profiles, labels):
     for (model, stage), row in sorted(followup_metrics(records).items()):
         lines.append(f"\n{model}, {stage}: fixed {share(row['fixed'], row['tested'])}, broke something new "
                      f"{share(row['regressed'], row['tested'])}, not tested {row['not_tested']} of {row['asked']}")
+    for (model, condition, stage), row in sorted(cut_off_metrics(records, raw or {}).items()):
+        lines.append(f"\n{model}, {stage}, situation {condition}: invalid replies cut off by our token limit "
+                     f"{share(row['cut_off'], row['invalid'])}, rejected by the API with unclear cause {row['unclear']}")
     if labels:
         m = label_metrics(records, labels)
         lines.append(f"\nAgainst {m['labelled']} human labels: catch rate {share(m['caught'], m['broken'])}, "

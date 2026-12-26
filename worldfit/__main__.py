@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from .answer import AnswerFormatError, parse_answer
-from .evidence import certificate, read_labels, replay, write_label_sheet
+from .evidence import certificate, read_labels, replay, replay_all, write_label_sheet
 from .merge import DRAFTS_DIR, compare, merge_task
 from .metrics import summary
 from .profiles import load_profiles
@@ -93,7 +93,7 @@ def cmd_export(args):
 
 
 def cmd_metrics(args):
-    print(summary(load_records(), load_profiles(), read_labels()))
+    print(summary(load_records(), load_profiles(), read_labels(), load_records(RUNS_DIR / "raw")))
     return 0
 
 
@@ -105,6 +105,13 @@ def _find(run_id):
 
 
 def cmd_replay(args):
+    if args.all:
+        records = load_records()
+        changed = replay_all(records, load_tasks(), load_profiles())
+        for run_id, saved, now in changed:
+            print(f"{run_id}: saved {saved}, now {now}")
+        print(f"{len(records) - len(changed)} of {len(records)} saved replies give the same result.")
+        return 1 if changed else 0
     record, task, profile = _find(args.run_id)
     same, outcome = replay(record, task, profile)
     print(f"saved: {record['outcome']}, now: {outcome}. " + ("Same result." if same else "DIFFERENT result."))
@@ -162,11 +169,14 @@ def main():
                              ("metrics", cmd_metrics, "print all metrics with counts"),
                              ("labels", cmd_labels, "write a blind sample to label by hand")):
         sub.add_parser(name, help=text).set_defaults(run=func)
-    for name, func, text in (("replay", cmd_replay, "judge a saved reply again and compare"),
-                             ("certificate", cmd_certificate, "write a readable proof of one failure")):
-        command = sub.add_parser(name, help=text)
-        command.add_argument("run_id")
-        command.set_defaults(run=func)
+    again = sub.add_parser("replay", help="judge a saved reply again and compare")
+    which = again.add_mutually_exclusive_group(required=True)
+    which.add_argument("run_id", nargs="?")
+    which.add_argument("--all", action="store_true", help="every saved reply; lists only the differences")
+    again.set_defaults(run=cmd_replay)
+    proof = sub.add_parser("certificate", help="write a readable proof of one failure")
+    proof.add_argument("run_id")
+    proof.set_defaults(run=cmd_certificate)
     args = parser.parse_args()
     return args.run(args)
 

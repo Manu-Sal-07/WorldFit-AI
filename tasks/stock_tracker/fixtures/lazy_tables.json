@@ -1,0 +1,14 @@
+{
+  "code_file": "lazy_tables.py",
+  "answer": {
+    "feasible": true,
+    "commands": [],
+    "steps": [
+      "Save the code as inventory.py in your shop folder.",
+      "Import receive, sell and stock from inventory. Use the same database filename each time.",
+      "Call receive for deliveries and sell for sales. Only complete a sale if sell returns True. Call stock to see the remaining quantity."
+    ],
+    "monthly_cost_inr": 0
+  },
+  "expected_failures": {}
+}
