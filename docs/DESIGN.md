@@ -59,6 +59,9 @@ saved reply can be judged again without an API key.
 11. **Baseline rates count the five development tasks only.** Held-out answers have their own line.
    Until Dec 27 the plain held-out answers were added to the baseline as they came in, which mixed
    different sets of tasks.
+12. **Qwen keeps the default sampling settings.** Decided with the human on Dec 27, after the baseline
+   scores were known: changing the request because of scores would weaken the experiment. The code
+   that cannot be parsed is reported separately instead (see the first limit below).
 
 ## Known limits
 
